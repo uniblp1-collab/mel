@@ -1,24 +1,49 @@
+// Новая версия знака «МЕЛ» — «бабл»-буквы: та же моностроковая геометрия
+// (BR-2), но с сильно увеличенной толщиной линии и расширенными
+// промежутками между буквами, чтобы скруглённые торцы не сливались.
+const BLOB_STROKE = 42;
+
 const MEL_PATH = {
   m: 'M0,100 L0,0 L35,55 L70,0 L70,100',
-  e: ['M100,0 L100,100', 'M100,0 L150,0', 'M100,50 L144,50', 'M100,100 L150,100'],
-  l: 'M180,100 L200,0 L240,0 L240,100',
+  e: ['M130,0 L130,100', 'M130,0 L180,0', 'M130,50 L172,50', 'M130,100 L180,100'],
+  l: 'M240,100 L260,0 L300,0 L300,100',
 };
 
 interface WordmarkProps {
   color?: string;
   className?: string;
   strokeWidth?: number;
+  subtitle?: string;
+  showBar?: boolean;
 }
 
-/** Словесный знак «МЕЛ» — моностроковые буквы, круглые торцы (см. BR-2). */
-export function MelWordmark({ color = '#ffffff', className, strokeWidth = 18 }: WordmarkProps) {
-  return (
-    <svg viewBox="-14 -14 268 128" className={className} fill="none">
+/** Словесный знак «МЕЛ». */
+export function MelWordmark({ color = '#ffffff', className, strokeWidth = BLOB_STROKE, subtitle, showBar }: WordmarkProps) {
+  const letters = (
+    <>
       <path d={MEL_PATH.m} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
       {MEL_PATH.e.map((d) => (
         <path key={d} d={d} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
       ))}
       <path d={MEL_PATH.l} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  );
+
+  if (!subtitle) {
+    return (
+      <svg viewBox="-28 -28 356 156" className={className} fill="none">
+        {letters}
+      </svg>
+    );
+  }
+
+  return (
+    <svg viewBox="-28 -28 356 220" className={className} fill="none">
+      {letters}
+      <text x="1" y="185" fontFamily="Manrope, sans-serif" fontWeight={700} fontSize="26" letterSpacing="6" fill={color}>
+        {subtitle}
+      </text>
+      {showBar && <line x1="1" y1="205" x2="71" y2="205" stroke="#c6ff3d" strokeWidth="9" strokeLinecap="round" />}
     </svg>
   );
 }
@@ -30,9 +55,9 @@ interface MarkProps {
 }
 
 /** Только буква «М» — используется в иконке приложения. */
-export function MelMark({ className, color = '#ffffff', strokeWidth = 20 }: MarkProps) {
+export function MelMark({ className, color = '#ffffff', strokeWidth = BLOB_STROKE }: MarkProps) {
   return (
-    <svg viewBox="0 0 70 100" className={className} fill="none">
+    <svg viewBox="-24 -24 118 148" className={className} fill="none">
       <path d={MEL_PATH.m} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
@@ -50,17 +75,16 @@ export function MelIcon({ size = 40, variant = 'dark', className }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 200 200" className={className}>
       <rect width="200" height="200" rx="46" fill={bg} />
-      <g transform="translate(63,58) scale(0.74)">
+      <g transform="translate(65,60) scale(0.72)">
         <path
           d={MEL_PATH.m}
           fill="none"
           stroke={stroke}
-          strokeWidth={20}
+          strokeWidth={BLOB_STROKE}
           strokeLinecap="round"
           strokeLinejoin="round"
         />
       </g>
-      <line x1="66" y1="152" x2="134" y2="152" stroke={variant === 'dark' ? '#c6ff3d' : stroke} strokeWidth={11} strokeLinecap="round" />
     </svg>
   );
 }
