@@ -24,7 +24,7 @@ export function MovementsScreen() {
   }, [movements, query]);
 
   return (
-    <div className="px-4 pb-8 pt-2">
+    <div className="px-4 pb-8 pt-[calc(env(safe-area-inset-top)+14px)]">
       <button onClick={() => navigate(-1)} className="mb-3 flex items-center gap-1 text-[13px] font-semibold text-muted">
         <IconChevronLeft size={16} />
         Назад

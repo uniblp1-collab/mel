@@ -152,7 +152,7 @@ export function LogScreen() {
   const title = selectedWod?.name ?? customName ?? 'Комплекс';
 
   return (
-    <div className="px-4 pb-28 pt-2">
+    <div className="px-4 pb-28 pt-[calc(env(safe-area-inset-top)+14px)]">
       <div className="mb-5 flex items-start justify-between gap-3">
         <button onClick={() => setPickerOpen(true)} className="min-w-0 text-left">
           <div className="flex items-center gap-1.5">
