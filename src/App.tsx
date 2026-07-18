@@ -1,0 +1,79 @@
+import { useEffect, useState } from 'react';
+import { Route, Routes, useLocation } from 'react-router-dom';
+import { initDatabase } from './db/init';
+import { useSettingsStore } from './store/settingsStore';
+import { Header } from './components/Header';
+import { Drawer } from './components/Drawer';
+import { BottomNav } from './components/BottomNav';
+import { BoardScreen } from './screens/BoardScreen';
+import { HistoryScreen } from './screens/HistoryScreen';
+import { LogScreen } from './screens/LogScreen';
+import { RecordsScreen } from './screens/RecordsScreen';
+import { StatsScreen } from './screens/StatsScreen';
+import { WodDetailScreen } from './screens/WodDetailScreen';
+import { PRCelebrationScreen } from './screens/PRCelebrationScreen';
+import { CalculatorScreen } from './screens/CalculatorScreen';
+import { MovementsScreen } from './screens/MovementsScreen';
+import { BodyWeightScreen } from './screens/BodyWeightScreen';
+import { SettingsScreen } from './screens/SettingsScreen';
+import { ExportScreen } from './screens/ExportScreen';
+import { SearchScreen } from './screens/SearchScreen';
+
+const TITLES: Record<string, string> = {
+  '/': 'Доска',
+  '/history': 'История',
+  '/records': 'Рекорды',
+  '/stats': 'Статистика',
+};
+
+function ScreenLayout({ onMenu }: { onMenu: () => void }) {
+  const location = useLocation();
+  const title = TITLES[location.pathname] ?? 'МЕЛ';
+  const showChrome = Object.keys(TITLES).includes(location.pathname);
+
+  return (
+    <div className="mx-auto min-h-screen max-w-lg pb-24">
+      {showChrome && <Header title={title} onMenu={onMenu} />}
+      <Routes>
+        <Route path="/" element={<BoardScreen />} />
+        <Route path="/history" element={<HistoryScreen />} />
+        <Route path="/records" element={<RecordsScreen />} />
+        <Route path="/stats" element={<StatsScreen />} />
+        <Route path="/log" element={<LogScreen />} />
+        <Route path="/entry/:id" element={<LogScreen />} />
+        <Route path="/wod/:id" element={<WodDetailScreen />} />
+        <Route path="/pr-celebration/:id" element={<PRCelebrationScreen />} />
+        <Route path="/calculator" element={<CalculatorScreen />} />
+        <Route path="/movements" element={<MovementsScreen />} />
+        <Route path="/bodyweight" element={<BodyWeightScreen />} />
+        <Route path="/settings" element={<SettingsScreen />} />
+        <Route path="/export" element={<ExportScreen />} />
+        <Route path="/search" element={<SearchScreen />} />
+      </Routes>
+      {showChrome && <BottomNav />}
+    </div>
+  );
+}
+
+export default function App() {
+  const [ready, setReady] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const loadSettings = useSettingsStore((s) => s.load);
+
+  useEffect(() => {
+    (async () => {
+      await initDatabase();
+      await loadSettings();
+      setReady(true);
+    })();
+  }, [loadSettings]);
+
+  if (!ready) return null;
+
+  return (
+    <>
+      <ScreenLayout onMenu={() => setDrawerOpen(true)} />
+      <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+    </>
+  );
+}

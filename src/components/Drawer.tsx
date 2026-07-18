@@ -1,0 +1,58 @@
+import { NavLink } from 'react-router-dom';
+import { IconClose, IconPercent, IconBook, IconScale, IconSettings, IconDownload } from './Icons';
+import { MelWordmark } from './Logo';
+
+interface DrawerProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+const items = [
+  { to: '/calculator', label: 'Калькулятор процентов', icon: IconPercent },
+  { to: '/movements', label: 'Библиотека движений', icon: IconBook },
+  { to: '/bodyweight', label: 'Вес тела', icon: IconScale },
+  { to: '/settings', label: 'Настройки', icon: IconSettings },
+  { to: '/export', label: 'Экспорт данных', icon: IconDownload },
+];
+
+export function Drawer({ open, onClose }: DrawerProps) {
+  return (
+    <>
+      <div
+        className={`fixed inset-0 z-40 bg-black/60 transition-opacity ${
+          open ? 'opacity-100' : 'pointer-events-none opacity-0'
+        }`}
+        onClick={onClose}
+      />
+      <aside
+        className={`fixed left-0 top-0 z-50 h-full w-72 max-w-[80%] bg-surface transition-transform duration-200 ${
+          open ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div className="flex items-center justify-between px-5 pt-6 pb-4">
+          <MelWordmark className="h-6 w-auto" />
+          <button onClick={onClose} className="p-1 text-muted" aria-label="Закрыть меню">
+            <IconClose size={22} />
+          </button>
+        </div>
+        <nav className="flex flex-col px-2 py-2">
+          {items.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              onClick={onClose}
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-xl px-4 py-3 text-[15px] font-medium ${
+                  isActive ? 'bg-white/5 text-chalk' : 'text-muted'
+                }`
+              }
+            >
+              <Icon size={20} />
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+      </aside>
+    </>
+  );
+}

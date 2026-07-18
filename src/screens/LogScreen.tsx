@@ -1,0 +1,327 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { db } from '../db/db';
+import { useWods } from '../lib/hooks';
+import { todayISO } from '../lib/format';
+import { resultTypeForFormat, WOD_FORMATS } from '../types';
+import type { Result, Scaling, TrackTag, Wod, WodFormat } from '../types';
+import { WodPicker } from './WodPicker';
+import { ResultInput } from '../components/ResultInput';
+import { saveWorkout, deleteWorkout } from '../lib/saveWorkout';
+import { IconCamera, IconClose, IconStar, IconTrash } from '../components/Icons';
+import { compressImage } from '../lib/photo';
+
+const TRACK_OPTIONS: { value: TrackTag; label: string }[] = [
+  { value: 'metcon', label: 'Метконы' },
+  { value: 'strength', label: 'Силовая' },
+  { value: 'gymnastics', label: 'Гимнастика' },
+  { value: 'custom', label: 'Своя программа' },
+];
+
+export function LogScreen() {
+  const navigate = useNavigate();
+  const { id } = useParams();
+  const isEdit = Boolean(id);
+  const wods = useWods();
+
+  const [pickerOpen, setPickerOpen] = useState(!isEdit);
+  const [selectedWod, setSelectedWod] = useState<Wod | null>(null);
+  const [customName, setCustomName] = useState<string | null>(null);
+  const [format, setFormat] = useState<WodFormat>('ForTime');
+  const [date, setDate] = useState(todayISO());
+  const [result, setResult] = useState<Result>({});
+  const [scaling, setScaling] = useState<Scaling>('rx');
+  const [rpe, setRpe] = useState<number | null>(null);
+  const [notes, setNotes] = useState('');
+  const [track, setTrack] = useState<TrackTag>('metcon');
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [existingPhotoId, setExistingPhotoId] = useState<string | null>(null);
+  const [existingPhotoUrl, setExistingPhotoUrl] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [loaded, setLoaded] = useState(!isEdit);
+
+  const resultType = useMemo(() => resultTypeForFormat(format), [format]);
+
+  useEffect(() => {
+    if (!isEdit || !id) return;
+    (async () => {
+      const w = await db.workouts.get(id);
+      if (!w) return;
+      setDate(w.date);
+      setCustomName(w.customName);
+      setFormat(w.format);
+      setResult(w.result);
+      setScaling(w.scaling);
+      setRpe(w.rpe);
+      setNotes(w.notes);
+      setTrack(w.track);
+      setExistingPhotoId(w.photoId);
+      if (w.wodId) {
+        const wod = await db.wods.get(w.wodId);
+        setSelectedWod(wod ?? null);
+      }
+      if (w.photoId) {
+        const photo = await db.photos.get(w.photoId);
+        if (photo) setExistingPhotoUrl(URL.createObjectURL(photo.blob));
+      }
+      setLoaded(true);
+    })();
+  }, [id, isEdit]);
+
+  function handlePick(wod: Wod) {
+    setSelectedWod(wod);
+    setCustomName(null);
+    setFormat(wod.format);
+    setTrack(wod.category === 'hero' || wod.category === 'girls' ? 'metcon' : 'custom');
+    setPickerOpen(false);
+  }
+
+  function handleCustom(name: string, fmt: WodFormat) {
+    setSelectedWod(null);
+    setCustomName(name);
+    setFormat(fmt);
+    setPickerOpen(false);
+  }
+
+  async function toggleFavorite() {
+    if (!selectedWod) return;
+    const next = { ...selectedWod, isFavorite: !selectedWod.isFavorite };
+    await db.wods.put(next);
+    setSelectedWod(next);
+  }
+
+  async function handleSave() {
+    if (!selectedWod && !customName) {
+      setPickerOpen(true);
+      return;
+    }
+    setSaving(true);
+    try {
+      let photoId = existingPhotoId;
+      if (photoFile) {
+        const blob = await compressImage(photoFile);
+        photoId = existingPhotoId ?? crypto.randomUUID();
+        await db.photos.put({ id: photoId, blob, createdAt: new Date().toISOString() });
+      }
+      const saved = await saveWorkout({
+        id,
+        date,
+        wodId: selectedWod?.id ?? null,
+        customName: selectedWod ? null : customName,
+        format,
+        resultType,
+        result,
+        scaling,
+        notes,
+        rpe,
+        track,
+        photoId,
+      });
+      navigate(saved.isPR ? `/pr-celebration/${saved.id}` : '/', { replace: true });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!id) return;
+    if (!confirm('Удалить эту запись? Это действие нельзя отменить.')) return;
+    await deleteWorkout(id);
+    navigate('/history', { replace: true });
+  }
+
+  if (pickerOpen) {
+    return (
+      <WodPicker
+        wods={wods ?? []}
+        favorites={(wods ?? []).filter((w) => w.isFavorite).map((w) => w.id)}
+        onPick={handlePick}
+        onCustom={handleCustom}
+        onClose={() => {
+          if (!selectedWod && !customName) navigate(-1);
+          else setPickerOpen(false);
+        }}
+      />
+    );
+  }
+
+  if (!loaded) {
+    return <div className="px-4 py-10 text-center text-muted">Загрузка…</div>;
+  }
+
+  const title = selectedWod?.name ?? customName ?? 'Комплекс';
+
+  return (
+    <div className="px-4 pb-28 pt-2">
+      <div className="mb-5 flex items-start justify-between gap-3">
+        <button onClick={() => setPickerOpen(true)} className="min-w-0 text-left">
+          <div className="flex items-center gap-1.5">
+            <h2 className="truncate text-[22px] font-extrabold text-chalk">{title}</h2>
+            {selectedWod && (
+              <span
+                role="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleFavorite();
+                }}
+              >
+                <IconStar size={16} className={selectedWod.isFavorite ? 'text-accent' : 'text-white/20'} />
+              </span>
+            )}
+          </div>
+          {selectedWod && <p className="mt-0.5 line-clamp-2 text-[12px] text-muted">{selectedWod.description}</p>}
+          <span className="mt-1 inline-block text-[12px] font-semibold text-muted underline underline-offset-2">
+            Изменить
+          </span>
+        </button>
+        <button onClick={() => navigate(-1)} className="shrink-0 p-1 text-muted" aria-label="Закрыть">
+          <IconClose size={22} />
+        </button>
+      </div>
+
+      <div className="flex flex-col gap-5">
+        <div className="flex gap-3">
+          <label className="flex flex-1 flex-col gap-1.5">
+            <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">Дата</span>
+            <input
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              className="rounded-xl bg-surface px-3.5 py-3 text-[15px] text-chalk outline-none"
+            />
+          </label>
+          <label className="flex flex-1 flex-col gap-1.5">
+            <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">Формат</span>
+            <select
+              value={format}
+              onChange={(e) => setFormat(e.target.value as WodFormat)}
+              className="rounded-xl bg-surface px-3.5 py-3 text-[15px] text-chalk outline-none"
+            >
+              {WOD_FORMATS.map((f) => (
+                <option key={f.value} value={f.value}>
+                  {f.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <ResultInput resultType={resultType} result={result} onChange={setResult} />
+
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">Масштабирование</span>
+          <div className="grid grid-cols-2 gap-2">
+            {(['rx', 'scaled'] as Scaling[]).map((s) => (
+              <button
+                key={s}
+                onClick={() => setScaling(s)}
+                className={`rounded-xl py-3 text-[14px] font-bold uppercase ${
+                  scaling === s ? 'bg-accent text-board' : 'bg-surface text-chalk'
+                }`}
+              >
+                {s === 'rx' ? 'Rx' : 'Scaled'}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">Трек</span>
+          <div className="flex flex-wrap gap-2">
+            {TRACK_OPTIONS.map((t) => (
+              <button
+                key={t.value}
+                onClick={() => setTrack(t.value)}
+                className={`rounded-full px-3.5 py-2 text-[13px] font-medium ${
+                  track === t.value ? 'bg-white/10 text-chalk ring-1 ring-white/25' : 'bg-surface text-muted'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <label className="flex flex-col gap-1.5">
+          <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">
+            RPE {rpe != null ? `· ${rpe}` : '(необязательно)'}
+          </span>
+          <input
+            type="range"
+            min={1}
+            max={10}
+            value={rpe ?? 5}
+            onChange={(e) => setRpe(Number(e.target.value))}
+            className="accent-[color:var(--color-accent)]"
+          />
+        </label>
+
+        <label className="flex flex-col gap-1.5">
+          <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">Заметка</span>
+          <textarea
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            rows={3}
+            placeholder="Как прошло, что заметил..."
+            className="resize-none rounded-xl bg-surface px-3.5 py-3 text-[14px] text-chalk outline-none placeholder:text-muted"
+          />
+        </label>
+
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">Фото доски</span>
+          {photoFile || existingPhotoUrl ? (
+            <div className="relative w-32">
+              <img
+                src={photoFile ? URL.createObjectURL(photoFile) : existingPhotoUrl!}
+                alt="Фото результата"
+                className="h-32 w-32 rounded-xl object-cover"
+              />
+              <button
+                onClick={() => {
+                  setPhotoFile(null);
+                  setExistingPhotoUrl(null);
+                  setExistingPhotoId(null);
+                }}
+                className="absolute -right-2 -top-2 rounded-full bg-board p-1 ring-1 ring-white/20"
+              >
+                <IconClose size={14} />
+              </button>
+            </div>
+          ) : (
+            <label className="flex w-32 flex-col items-center justify-center gap-1.5 rounded-xl bg-surface py-6 text-muted">
+              <IconCamera size={22} />
+              <span className="text-[11px]">Добавить</span>
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)}
+              />
+            </label>
+          )}
+        </div>
+
+        {isEdit && (
+          <button
+            onClick={handleDelete}
+            className="flex items-center justify-center gap-2 rounded-xl border border-danger/30 py-3 text-[14px] font-semibold text-danger"
+          >
+            <IconTrash size={16} />
+            Удалить запись
+          </button>
+        )}
+      </div>
+
+      <div className="fixed bottom-0 left-0 right-0 z-30 bg-board/95 px-4 pb-[calc(env(safe-area-inset-bottom)+14px)] pt-3 backdrop-blur">
+        <button
+          onClick={handleSave}
+          disabled={saving}
+          className="w-full rounded-2xl bg-accent py-4 text-[16px] font-extrabold text-board disabled:opacity-60"
+        >
+          {saving ? 'Сохранение…' : 'Сохранить'}
+        </button>
+      </div>
+    </div>
+  );
+}
