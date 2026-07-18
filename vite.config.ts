@@ -3,19 +3,20 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  base: './',
   plugins: [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon-mask.svg', 'apple-touch-icon.png'],
       manifest: {
-        id: '/',
+        id: '.',
         name: 'МЕЛ — журнал тренировок',
         short_name: 'МЕЛ',
         description: 'Персональный журнал тренировок функционального фитнеса',
         lang: 'ru',
-        start_url: '/',
-        scope: '/',
+        start_url: '.',
+        scope: '.',
         display: 'standalone',
         background_color: '#12141a',
         theme_color: '#12141a',
@@ -27,7 +28,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
-        navigateFallback: '/index.html',
+        navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {
