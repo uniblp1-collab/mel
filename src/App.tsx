@@ -13,6 +13,7 @@ import { StatsScreen } from './screens/StatsScreen';
 import { WodDetailScreen } from './screens/WodDetailScreen';
 import { PRCelebrationScreen } from './screens/PRCelebrationScreen';
 import { CalculatorScreen } from './screens/CalculatorScreen';
+import { TimerScreen } from './screens/TimerScreen';
 import { MovementsScreen } from './screens/MovementsScreen';
 import { BodyWeightScreen } from './screens/BodyWeightScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
@@ -44,6 +45,7 @@ function ScreenLayout({ onMenu }: { onMenu: () => void }) {
         <Route path="/wod/:id" element={<WodDetailScreen />} />
         <Route path="/pr-celebration/:id" element={<PRCelebrationScreen />} />
         <Route path="/calculator" element={<CalculatorScreen />} />
+        <Route path="/timer" element={<TimerScreen />} />
         <Route path="/movements" element={<MovementsScreen />} />
         <Route path="/bodyweight" element={<BodyWeightScreen />} />
         <Route path="/settings" element={<SettingsScreen />} />

@@ -209,6 +209,43 @@ export function IconStar({ size, ...p }: IconProps) {
   );
 }
 
+export function IconTimer({ size, ...p }: IconProps) {
+  return (
+    <svg {...base(size)} {...p}>
+      <circle cx="12" cy="13" r="8" />
+      <path d="M12 13V9" />
+      <path d="M9 2h6" />
+      <path d="M18.5 6.5 20 5" />
+    </svg>
+  );
+}
+
+export function IconPlay({ size, ...p }: IconProps) {
+  return (
+    <svg {...base(size)} {...p} fill="currentColor" stroke="none">
+      <path d="M7 4.5v15l13-7.5z" />
+    </svg>
+  );
+}
+
+export function IconPause({ size, ...p }: IconProps) {
+  return (
+    <svg {...base(size)} {...p} fill="currentColor" stroke="none">
+      <rect x="6" y="5" width="4" height="14" rx="1.2" />
+      <rect x="14" y="5" width="4" height="14" rx="1.2" />
+    </svg>
+  );
+}
+
+export function IconReset({ size, ...p }: IconProps) {
+  return (
+    <svg {...base(size)} {...p}>
+      <path d="M3 12a9 9 0 1 0 2.6-6.4" />
+      <path d="M3 4v5h5" />
+    </svg>
+  );
+}
+
 export function IconDownload({ size, ...p }: IconProps) {
   return (
     <svg {...base(size)} {...p}>

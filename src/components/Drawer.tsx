@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { IconClose, IconPercent, IconBook, IconScale, IconSettings, IconDownload } from './Icons';
+import { IconClose, IconPercent, IconBook, IconScale, IconSettings, IconDownload, IconTimer } from './Icons';
 import { MelWordmark } from './Logo';
 
 interface DrawerProps {
@@ -8,6 +8,7 @@ interface DrawerProps {
 }
 
 const items = [
+  { to: '/timer', label: 'Таймер', icon: IconTimer },
   { to: '/calculator', label: 'Калькулятор процентов', icon: IconPercent },
   { to: '/movements', label: 'Библиотека движений', icon: IconBook },
   { to: '/bodyweight', label: 'Вес тела', icon: IconScale },

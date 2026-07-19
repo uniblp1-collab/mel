@@ -1,10 +1,70 @@
+import { useEffect, useState } from 'react';
 import type { Result, ResultType } from '../types';
-import { parseTime } from '../lib/format';
 
 interface Props {
   resultType: ResultType;
   result: Result;
   onChange: (result: Result) => void;
+}
+
+/** Поле времени по маске мм:сс — разделитель всегда на месте,
+ *  секунды ограничены 0–59, минуты до 3 цифр. */
+function TimeField({ seconds, onChange }: { seconds?: number; onChange: (s?: number) => void }) {
+  const [min, setMin] = useState(seconds != null ? String(Math.floor(seconds / 60)) : '');
+  const [sec, setSec] = useState(seconds != null ? String(seconds % 60).padStart(2, '0') : '');
+
+  // Синхронизация при внешней смене значения (загрузка записи для редактирования).
+  useEffect(() => {
+    const localTotal = min === '' && sec === '' ? undefined : Number(min || '0') * 60 + Number(sec || '0');
+    if (localTotal === seconds) return;
+    setMin(seconds != null ? String(Math.floor(seconds / 60)) : '');
+    setSec(seconds != null ? String(seconds % 60).padStart(2, '0') : '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seconds]);
+
+  function commit(m: string, s: string) {
+    if (m === '' && s === '') {
+      onChange(undefined);
+      return;
+    }
+    onChange(Number(m || '0') * 60 + Number(s || '0'));
+  }
+
+  function handleMin(v: string) {
+    const d = v.replace(/\D/g, '').slice(0, 3);
+    setMin(d);
+    commit(d, sec);
+  }
+
+  function handleSec(v: string) {
+    let d = v.replace(/\D/g, '').slice(0, 2);
+    if (d !== '' && Number(d) > 59) d = '59';
+    setSec(d);
+    commit(min, d);
+  }
+
+  return (
+    <div className="flex items-center rounded-xl bg-surface px-4 py-3">
+      <input
+        inputMode="numeric"
+        value={min}
+        placeholder="0"
+        onChange={(e) => handleMin(e.target.value)}
+        aria-label="Минуты"
+        className="tabular w-full min-w-0 flex-1 bg-transparent text-right text-[26px] font-bold text-chalk outline-none placeholder:text-muted"
+      />
+      <span className="px-2 text-[26px] font-bold text-muted">:</span>
+      <input
+        inputMode="numeric"
+        value={sec}
+        placeholder="00"
+        onChange={(e) => handleSec(e.target.value)}
+        onBlur={() => sec !== '' && setSec(sec.padStart(2, '0'))}
+        aria-label="Секунды"
+        className="tabular w-full min-w-0 flex-1 bg-transparent text-[26px] font-bold text-chalk outline-none placeholder:text-muted"
+      />
+    </div>
+  );
 }
 
 function NumberField({
@@ -43,16 +103,10 @@ function NumberField({
 export function ResultInput({ resultType, result, onChange }: Props) {
   if (resultType === 'time') {
     return (
-      <label className="flex flex-col gap-1.5">
+      <div className="flex flex-col gap-1.5">
         <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">Время (мм:сс)</span>
-        <input
-          inputMode="numeric"
-          placeholder="12:34"
-          defaultValue={result.timeSeconds != null ? formatFromSeconds(result.timeSeconds) : ''}
-          onBlur={(e) => onChange({ ...result, timeSeconds: parseTime(e.target.value) })}
-          className="tabular rounded-xl bg-surface px-3.5 py-3 text-[24px] font-bold text-chalk outline-none placeholder:text-muted"
-        />
-      </label>
+        <TimeField seconds={result.timeSeconds} onChange={(s) => onChange({ ...result, timeSeconds: s })} />
+      </div>
     );
   }
 
@@ -95,10 +149,4 @@ export function ResultInput({ resultType, result, onChange }: Props) {
   return (
     <NumberField label="Повторения" value={result.reps} onChange={(v) => onChange({ ...result, reps: v })} placeholder="0" />
   );
-}
-
-function formatFromSeconds(total: number): string {
-  const m = Math.floor(total / 60);
-  const s = Math.round(total % 60);
-  return `${m}:${s.toString().padStart(2, '0')}`;
 }

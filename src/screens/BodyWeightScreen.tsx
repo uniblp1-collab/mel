@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { db } from '../db/db';
@@ -20,7 +20,16 @@ export function BodyWeightScreen() {
   const oneRms = useOneRepMaxes();
   const { settings, update } = useSettingsStore();
   const [weight, setWeight] = useState('');
-  const [target, setTarget] = useState(settings.targetWeightKg?.toString() ?? '');
+  const [target, setTarget] = useState('');
+
+  // Подставляем сохранённый целевой вес, когда настройки загрузились/изменились.
+  useEffect(() => {
+    setTarget(settings.targetWeightKg?.toString() ?? '');
+  }, [settings.targetWeightKg]);
+
+  const parsedTarget = target.trim() === '' ? null : Number(target);
+  const targetDirty =
+    (parsedTarget === null || !Number.isNaN(parsedTarget)) && parsedTarget !== settings.targetWeightKg;
 
   const latest = weights && weights.length > 0 ? weights[weights.length - 1] : null;
 
@@ -41,8 +50,7 @@ export function BodyWeightScreen() {
   }
 
   async function saveTarget() {
-    const t = Number(target);
-    await update({ targetWeightKg: t || null });
+    await update({ targetWeightKg: parsedTarget && parsedTarget > 0 ? parsedTarget : null });
   }
 
   return (
@@ -105,11 +113,18 @@ export function BodyWeightScreen() {
             inputMode="decimal"
             value={target}
             onChange={(e) => setTarget(e.target.value)}
-            className="tabular rounded-xl bg-surface px-3.5 py-3 text-[15px] font-semibold text-chalk outline-none"
+            placeholder="—"
+            className="tabular rounded-xl bg-surface px-3.5 py-3 text-[15px] font-semibold text-chalk outline-none placeholder:text-muted"
           />
         </label>
-        <button onClick={saveTarget} className="rounded-xl bg-surface px-4 py-3 text-[13px] font-bold text-chalk">
-          Сохранить
+        <button
+          onClick={saveTarget}
+          disabled={!targetDirty}
+          className={`rounded-xl px-5 py-3 text-[14px] font-extrabold transition-colors ${
+            targetDirty ? 'bg-accent text-board' : 'bg-surface text-muted'
+          }`}
+        >
+          {targetDirty ? 'Сохранить' : 'Сохранено'}
         </button>
       </div>
 
