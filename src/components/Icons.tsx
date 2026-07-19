@@ -209,6 +209,34 @@ export function IconStar({ size, ...p }: IconProps) {
   );
 }
 
+export function IconCloudCheck({ size, ...p }: IconProps) {
+  return (
+    <svg {...base(size)} {...p}>
+      <path d="M6.5 19a4.5 4.5 0 0 1-.5-8.97 6 6 0 0 1 11.64-1.36A4 4 0 0 1 18 18.5" />
+      <path d="m9 14 2.2 2.2L15 12" />
+    </svg>
+  );
+}
+
+export function IconCloudAlert({ size, ...p }: IconProps) {
+  return (
+    <svg {...base(size)} {...p}>
+      <path d="M6.5 19a4.5 4.5 0 0 1-.5-8.97 6 6 0 0 1 11.64-1.36A4 4 0 0 1 18 18.5" />
+      <path d="M12 9v3.5" />
+      <path d="M12 16h.01" />
+    </svg>
+  );
+}
+
+export function IconSyncSpin({ size, ...p }: IconProps) {
+  return (
+    <svg {...base(size)} {...p}>
+      <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+      <path d="M21 4v5h-5" />
+    </svg>
+  );
+}
+
 export function IconTimer({ size, ...p }: IconProps) {
   return (
     <svg {...base(size)} {...p}>

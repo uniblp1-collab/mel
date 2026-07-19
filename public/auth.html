@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#12141A" />
+    <title>МЕЛ — подключение Диска</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #12141a;
+        color: #fff;
+        font-family: system-ui, sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+      }
+      .box {
+        max-width: 320px;
+        padding: 24px;
+      }
+      .muted {
+        color: #7b8196;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      a {
+        color: #c6ff3d;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="box">
+      <p id="msg">Подключаем Яндекс.Диск…</p>
+      <p class="muted" id="sub"></p>
+    </div>
+    <script>
+      (function () {
+        var msg = document.getElementById('msg');
+        var sub = document.getElementById('sub');
+
+        function fail(text) {
+          msg.textContent = 'Не удалось подключить Диск';
+          sub.innerHTML = text + '<br /><a href="./">Вернуться в приложение</a>';
+        }
+
+        function done() {
+          // Очищаем адресную строку от токена (SR-5) и уходим в приложение.
+          history.replaceState(null, '', location.pathname);
+          location.replace('./#/settings');
+        }
+
+        // Токен приходит во фрагменте URL: #access_token=...&state=...&expires_in=...
+        var hash = location.hash.replace(/^#/, '');
+        var params = new URLSearchParams(hash);
+        var token = params.get('access_token');
+        var state = params.get('state');
+        var expiresIn = parseInt(params.get('expires_in') || '0', 10);
+        var error = params.get('error');
+
+        if (error) {
+          fail('Яндекс вернул ошибку: ' + error);
+          return;
+        }
+        if (!token) {
+          fail('Токен не получен.');
+          return;
+        }
+        var expected = sessionStorage.getItem('yandex_oauth_state');
+        if (!expected || expected !== state) {
+          fail('Не совпал проверочный код (state).');
+          return;
+        }
+        sessionStorage.removeItem('yandex_oauth_state');
+
+        var expiresAt = new Date(Date.now() + (expiresIn || 31536000) * 1000).toISOString();
+
+        var req = indexedDB.open('mel-db');
+        req.onsuccess = function () {
+          var idb = req.result;
+          if (!idb.objectStoreNames.contains('auth')) {
+            fail('База приложения не готова. Откройте приложение и попробуйте снова.');
+            return;
+          }
+          try {
+            var tx = idb.transaction('auth', 'readwrite');
+            tx.objectStore('auth').put({ id: 'token', accessToken: token, expiresAt: expiresAt });
+            tx.oncomplete = done;
+            tx.onerror = function () {
+              fail('Не удалось сохранить токен.');
+            };
+          } catch (e) {
+            fail('Не удалось сохранить токен.');
+          }
+        };
+        req.onerror = function () {
+          fail('Нет доступа к базе приложения.');
+        };
+      })();
+    </script>
+  </body>
+</html>

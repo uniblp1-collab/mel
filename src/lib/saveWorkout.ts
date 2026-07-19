@@ -2,6 +2,7 @@ import { v4 as uuid } from 'uuid';
 import { db } from '../db/db';
 import type { Workout } from '../types';
 import { scoreForCompare, deltaLabel } from './pr';
+import { notifyDataChanged } from '../store/syncStore';
 
 export interface WorkoutDraft {
   id?: string;
@@ -25,6 +26,7 @@ export async function saveWorkout(draft: WorkoutDraft): Promise<Workout> {
   const rivals = await db.workouts
     .filter((w) => {
       if (w.id === id) return false;
+      if (w.deleted) return false;
       if (w.scaling !== draft.scaling) return false;
       if (draft.wodId) return w.wodId === draft.wodId;
       return !w.wodId && w.customName === draft.customName;
@@ -48,6 +50,7 @@ export async function saveWorkout(draft: WorkoutDraft): Promise<Workout> {
     photoId: draft.photoId,
     createdAt: draft.id ? ((await db.workouts.get(draft.id))?.createdAt ?? now) : now,
     updatedAt: now,
+    deleted: false,
   };
 
   const myScore = scoreForCompare(candidate);
@@ -68,11 +71,16 @@ export async function saveWorkout(draft: WorkoutDraft): Promise<Workout> {
   }
 
   await db.workouts.put(candidate);
+  notifyDataChanged();
   return candidate;
 }
 
 export async function deleteWorkout(id: string): Promise<void> {
+  // Мягкое удаление (SR-14): физически запись не стираем, иначе она вернётся
+  // при синхронизации с устройства, которое об удалении не знает.
   const w = await db.workouts.get(id);
-  await db.workouts.delete(id);
-  if (w?.photoId) await db.photos.delete(w.photoId);
+  if (!w) return;
+  await db.workouts.put({ ...w, deleted: true, updatedAt: new Date().toISOString() });
+  if (w.photoId) await db.photos.delete(w.photoId);
+  notifyDataChanged();
 }

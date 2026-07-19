@@ -1,5 +1,6 @@
 import type { Workout, ResultType } from '../types';
 import { formatTime } from './format';
+import { db } from '../db/db';
 
 /** Возвращает числовой скор для сравнения: чем МЕНЬШЕ, тем лучше (унифицированная шкала). */
 export function scoreForCompare(w: Workout): number | null {
@@ -28,6 +29,44 @@ export function isBetter(a: Workout, b: Workout): boolean {
   const sb = scoreForCompare(b);
   if (sa == null || sb == null) return false;
   return sa < sb;
+}
+
+function groupKey(w: Workout): string {
+  return `${w.wodId ?? `custom:${w.customName}`}|${w.scaling}`;
+}
+
+/**
+ * Пересчитывает isPR/prDeltaLabel для всех тренировок с нуля по полной истории (SR-16).
+ * Вызывается после слияния — подтянутая старая запись может задним числом
+ * изменить, какие результаты были рекордами.
+ */
+export async function recomputeAllPRs(): Promise<void> {
+  const all = (await db.workouts.toArray()).filter((w) => !w.deleted);
+  const groups = new Map<string, Workout[]>();
+  for (const w of all) {
+    const key = groupKey(w);
+    const arr = groups.get(key) ?? [];
+    arr.push(w);
+    groups.set(key, arr);
+  }
+
+  const updates: Workout[] = [];
+  for (const list of groups.values()) {
+    list.sort((a, b) => (a.date === b.date ? a.createdAt.localeCompare(b.createdAt) : a.date.localeCompare(b.date)));
+    let best: Workout | null = null;
+    for (const w of list) {
+      const score = scoreForCompare(w);
+      const bestScore = best ? scoreForCompare(best) : null;
+      const isPR = score != null && (bestScore == null || score < bestScore);
+      const prDeltaLabel = isPR ? deltaLabel(w, best, w.resultType) : null;
+      if (w.isPR !== isPR || w.prDeltaLabel !== prDeltaLabel) {
+        updates.push({ ...w, isPR, prDeltaLabel });
+      }
+      if (isPR) best = w;
+    }
+  }
+  // Флаг isPR не меняет updatedAt — это производное значение, не правка пользователя.
+  if (updates.length) await db.workouts.bulkPut(updates);
 }
 
 export function deltaLabel(current: Workout, previous: Workout | null, resultType: ResultType): string {

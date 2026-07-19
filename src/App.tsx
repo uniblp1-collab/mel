@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { initDatabase } from './db/init';
 import { useSettingsStore } from './store/settingsStore';
+import { useSyncStore } from './store/syncStore';
 import { Header } from './components/Header';
 import { Drawer } from './components/Drawer';
 import { BottomNav } from './components/BottomNav';
@@ -61,14 +62,37 @@ export default function App() {
   const [ready, setReady] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const loadSettings = useSettingsStore((s) => s.load);
+  const initSync = useSyncStore((s) => s.init);
+  const syncNow = useSyncStore((s) => s.syncNow);
 
   useEffect(() => {
     (async () => {
       await initDatabase();
       await loadSettings();
       setReady(true);
+      await initSync(); // стартовая синхронизация в фоне
     })();
-  }, [loadSettings]);
+  }, [loadSettings, initSync]);
+
+  // Триггеры синхронизации (SR-18).
+  useEffect(() => {
+    let onlineTimer: ReturnType<typeof setTimeout> | null = null;
+    const onOnline = () => {
+      onlineTimer = setTimeout(() => void syncNow({ silent: true }), 2000);
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden' && useSyncStore.getState().status === 'dirty') {
+        void syncNow({ silent: true });
+      }
+    };
+    window.addEventListener('online', onOnline);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      if (onlineTimer) clearTimeout(onlineTimer);
+      window.removeEventListener('online', onOnline);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [syncNow]);
 
   if (!ready) return null;
 

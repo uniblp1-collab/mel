@@ -1,7 +1,10 @@
 import type { Wod, Movement } from '../types';
 
+// Сид-данные без синхро-полей — updatedAt/deleted проставляются при вставке.
+type SeedWod = Omit<Wod, 'updatedAt' | 'deleted'>;
+
 // The Girls — стандартные бенчмарк-комплексы
-const girls: Wod[] = [
+const girls: SeedWod[] = [
   {
     id: 'girl-fran',
     name: 'Fran',
@@ -185,7 +188,7 @@ const girls: Wod[] = [
 ];
 
 // Hero WODs
-const hero: Wod[] = [
+const hero: SeedWod[] = [
   {
     id: 'hero-murph',
     name: 'Murph',
@@ -278,7 +281,7 @@ const hero: Wod[] = [
   },
 ];
 
-export const wodSeed: Wod[] = [...girls, ...hero];
+export const wodSeed: SeedWod[] = [...girls, ...hero];
 
 const m = (nameEn: string, nameRu: string, category: Movement['category']): Movement => ({
   id: `mv-${nameEn.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,

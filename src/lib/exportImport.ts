@@ -1,8 +1,14 @@
 import { db } from '../db/db';
 import type { Workout, Wod, Movement, OneRepMax, BodyWeight, Settings } from '../types';
+import { SYNC_SCHEMA_VERSION } from './sync/config';
+import { recomputeAllPRs } from './pr';
 
+/** Общий формат файла — совместим с файлом синхронизации (schema, updatedAt, deviceId). */
 export interface ExportPayload {
-  version: 1;
+  schema: number;
+  version?: number; // для обратной совместимости со старым форматом
+  deviceId: string;
+  updatedAt: string;
   exportedAt: string;
   workouts: Workout[];
   wods: Wod[];
@@ -13,17 +19,21 @@ export interface ExportPayload {
 }
 
 export async function buildExportPayload(): Promise<ExportPayload> {
-  const [workouts, wods, movements, oneRepMaxes, bodyWeights, settings] = await Promise.all([
+  const [workouts, wods, movements, oneRepMaxes, bodyWeights, settings, meta] = await Promise.all([
     db.workouts.toArray(),
     db.wods.toArray(),
     db.movements.toArray(),
     db.oneRepMaxes.toArray(),
     db.bodyWeights.toArray(),
     db.settings.get('main'),
+    db.syncMeta.get('main'),
   ]);
+  const now = new Date().toISOString();
   return {
-    version: 1,
-    exportedAt: new Date().toISOString(),
+    schema: SYNC_SCHEMA_VERSION,
+    deviceId: meta?.deviceId ?? 'unknown',
+    updatedAt: now,
+    exportedAt: now,
     workouts,
     wods,
     movements,
@@ -57,7 +67,7 @@ function csvEscape(v: unknown): string {
 }
 
 export async function exportCSV(): Promise<void> {
-  const workouts = await db.workouts.toArray();
+  const workouts = (await db.workouts.toArray()).filter((w) => !w.deleted);
   const wods = await db.wods.toArray();
   const wodMap = new Map(wods.map((w) => [w.id, w.name]));
   const headers = [
@@ -92,10 +102,23 @@ export async function exportCSV(): Promise<void> {
   downloadFile(`mel-workouts-${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv');
 }
 
+// Достраивает синхро-поля для записей из старого экспорта (version 1).
+function withSyncFields<T extends object>(item: T, now: string): T {
+  const rec = item as T & { updatedAt?: string; deleted?: boolean; createdAt?: string; date?: string };
+  return {
+    ...rec,
+    updatedAt: rec.updatedAt ?? rec.createdAt ?? (rec.date ? `${rec.date}T00:00:00.000Z` : now),
+    deleted: rec.deleted ?? false,
+  };
+}
+
 export async function importJSON(file: File): Promise<void> {
   const text = await file.text();
   const data = JSON.parse(text) as ExportPayload;
-  if (!data || data.version !== 1) throw new Error('Неподдерживаемый формат файла');
+  const ok = data && (data.schema === SYNC_SCHEMA_VERSION || data.version === 1);
+  if (!ok) throw new Error('Неподдерживаемый формат файла');
+
+  const now = new Date().toISOString();
 
   await db.transaction(
     'rw',
@@ -108,12 +131,14 @@ export async function importJSON(file: File): Promise<void> {
         db.oneRepMaxes.clear(),
         db.bodyWeights.clear(),
       ]);
-      await db.workouts.bulkAdd(data.workouts);
-      await db.wods.bulkAdd(data.wods);
-      await db.movements.bulkAdd(data.movements);
-      await db.oneRepMaxes.bulkAdd(data.oneRepMaxes);
-      await db.bodyWeights.bulkAdd(data.bodyWeights);
+      await db.workouts.bulkAdd((data.workouts ?? []).map((w) => withSyncFields(w, now)) as Workout[]);
+      await db.wods.bulkAdd((data.wods ?? []).map((w) => withSyncFields(w, now)) as Wod[]);
+      await db.movements.bulkAdd(data.movements ?? []);
+      await db.oneRepMaxes.bulkAdd((data.oneRepMaxes ?? []).map((r) => withSyncFields(r, now)) as OneRepMax[]);
+      await db.bodyWeights.bulkAdd((data.bodyWeights ?? []).map((r) => withSyncFields(r, now)) as BodyWeight[]);
       if (data.settings) await db.settings.put(data.settings);
     },
   );
+
+  await recomputeAllPRs();
 }

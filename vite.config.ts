@@ -8,7 +8,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon-mask.svg', 'apple-touch-icon.png'],
+      includeAssets: ['icon-mask.svg', 'apple-touch-icon.png', 'auth.html'],
       manifest: {
         id: '.',
         name: 'МЕЛ — журнал тренировок',
@@ -29,6 +29,9 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         navigateFallback: 'index.html',
+        // auth.html обслуживается напрямую, не через SPA-фолбэк; запросы к API
+        // Яндекса не перехватываются и не кэшируются (addendum §4).
+        navigateFallbackDenylist: [/auth\.html/, /oauth\.yandex\.ru/, /cloud-api\.yandex\.net/],
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {

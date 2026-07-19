@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSettingsStore } from '../store/settingsStore';
 import { IconChevronLeft } from '../components/Icons';
+import { SyncSection } from '../components/SyncSection';
 
 export function SettingsScreen() {
   const navigate = useNavigate();
@@ -14,6 +15,8 @@ export function SettingsScreen() {
         Назад
       </button>
       <h1 className="mb-5 text-[22px] font-extrabold text-chalk">Настройки</h1>
+
+      <SyncSection />
 
       <Section title="Единицы измерения">
         <ToggleRow

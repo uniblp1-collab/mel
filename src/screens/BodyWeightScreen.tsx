@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { db } from '../db/db';
+import { notifyDataChanged } from '../store/syncStore';
 import { useBodyWeights, useOneRepMaxes } from '../lib/hooks';
 import { useSettingsStore } from '../store/settingsStore';
 import { formatDate, formatWeight, todayISO } from '../lib/format';
@@ -45,7 +46,14 @@ export function BodyWeightScreen() {
   async function addWeight() {
     const w = Number(weight);
     if (!w) return;
-    await db.bodyWeights.add({ id: crypto.randomUUID(), weightKg: w, date: todayISO() });
+    await db.bodyWeights.add({
+      id: crypto.randomUUID(),
+      weightKg: w,
+      date: todayISO(),
+      updatedAt: new Date().toISOString(),
+      deleted: false,
+    });
+    notifyDataChanged();
     setWeight('');
   }
 

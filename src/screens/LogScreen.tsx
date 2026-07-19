@@ -8,6 +8,7 @@ import type { Result, Scaling, TrackTag, Wod, WodFormat } from '../types';
 import { WodPicker } from './WodPicker';
 import { ResultInput } from '../components/ResultInput';
 import { saveWorkout, deleteWorkout } from '../lib/saveWorkout';
+import { notifyDataChanged } from '../store/syncStore';
 import { IconCamera, IconClose, IconStar, IconTrash } from '../components/Icons';
 import { compressImage } from '../lib/photo';
 
@@ -85,9 +86,10 @@ export function LogScreen() {
 
   async function toggleFavorite() {
     if (!selectedWod) return;
-    const next = { ...selectedWod, isFavorite: !selectedWod.isFavorite };
+    const next = { ...selectedWod, isFavorite: !selectedWod.isFavorite, updatedAt: new Date().toISOString() };
     await db.wods.put(next);
     setSelectedWod(next);
+    notifyDataChanged();
   }
 
   async function handleSave() {
@@ -180,17 +182,17 @@ export function LogScreen() {
       </div>
 
       <div className="flex flex-col gap-5">
-        <div className="flex gap-3">
-          <label className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <div className="grid grid-cols-1 gap-4">
+          <label className="flex min-w-0 flex-col gap-1.5">
             <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">Дата</span>
             <input
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full min-w-0 rounded-xl bg-surface px-3.5 py-3 text-[15px] text-chalk outline-none"
+              className="w-full min-w-0 appearance-none rounded-xl bg-surface px-3.5 py-3 text-[15px] text-chalk outline-none"
             />
           </label>
-          <label className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <label className="flex min-w-0 flex-col gap-1.5">
             <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">Формат</span>
             <select
               value={format}

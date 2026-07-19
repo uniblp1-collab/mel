@@ -25,7 +25,13 @@ export interface Result {
   emomMinutes?: number;
 }
 
-export interface Workout {
+/** Общие поля синхронизируемых сущностей (SR-13). */
+export interface Syncable {
+  updatedAt: string; // ISO datetime, обновляется при каждой правке
+  deleted: boolean; // мягкое удаление (SR-14)
+}
+
+export interface Workout extends Syncable {
   id: string;
   date: string; // ISO date yyyy-MM-dd
   wodId: string | null;
@@ -41,10 +47,9 @@ export interface Workout {
   track: TrackTag;
   photoId: string | null;
   createdAt: string;
-  updatedAt: string;
 }
 
-export interface Wod {
+export interface Wod extends Syncable {
   id: string;
   name: string;
   category: WodCategory;
@@ -63,7 +68,7 @@ export interface Movement {
   category: MovementCategory;
 }
 
-export interface OneRepMax {
+export interface OneRepMax extends Syncable {
   id: string;
   movementId: string;
   weightKg: number;
@@ -71,10 +76,24 @@ export interface OneRepMax {
   estimated: boolean;
 }
 
-export interface BodyWeight {
+export interface BodyWeight extends Syncable {
   id: string;
   weightKg: number;
   date: string;
+}
+
+/** Токен доступа Яндекс.Диска — хранится только в IndexedDB (SR-21). */
+export interface AuthToken {
+  id: string; // всегда 'token'
+  accessToken: string;
+  expiresAt: string; // ISO datetime
+}
+
+/** Служебные метаданные синхронизации. */
+export interface SyncMeta {
+  id: string; // всегда 'main'
+  lastSyncedAt: string | null;
+  deviceId: string;
 }
 
 export interface Photo {

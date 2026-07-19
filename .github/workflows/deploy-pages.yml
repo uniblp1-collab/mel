@@ -27,6 +27,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+        env:
+          # Задайте секрет репозитория VITE_YANDEX_CLIENT_ID, чтобы включить
+          # синхронизацию через Яндекс.Диск. Без него сборка работает без синхро.
+          VITE_YANDEX_CLIENT_ID: ${{ secrets.VITE_YANDEX_CLIENT_ID }}
       - uses: actions/configure-pages@v5
         with:
           enablement: true

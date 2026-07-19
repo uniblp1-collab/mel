@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { db } from '../db/db';
+import { notifyDataChanged } from '../store/syncStore';
 import { useOneRepMaxes, useWods, useWorkouts } from '../lib/hooks';
 import { useSettingsStore } from '../store/settingsStore';
 import { formatDate, formatResult, formatWeight } from '../lib/format';
@@ -124,7 +125,10 @@ function OneRmEditor({ movement, onClose }: { movement: string; onClose: () => v
       weightKg: finalWeight,
       date: new Date().toISOString().slice(0, 10),
       estimated: mode === 'calc',
+      updatedAt: new Date().toISOString(),
+      deleted: false,
     });
+    notifyDataChanged();
     onClose();
   }
 
