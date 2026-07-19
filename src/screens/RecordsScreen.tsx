@@ -157,23 +157,23 @@ function OneRmEditor({ movement, onClose }: { movement: string; onClose: () => v
         </div>
 
         <div className="flex gap-3">
-          <label className="flex flex-1 flex-col gap-1">
+          <label className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="text-[11px] font-semibold uppercase text-muted">Вес, кг</span>
             <input
               inputMode="decimal"
               value={weight}
               onChange={(e) => setWeight(e.target.value)}
-              className="tabular rounded-xl bg-board px-3 py-2.5 text-[18px] font-bold text-chalk outline-none"
+              className="tabular w-full min-w-0 rounded-xl bg-board px-3 py-2.5 text-[18px] font-bold text-chalk outline-none"
             />
           </label>
           {mode === 'calc' && (
-            <label className="flex flex-1 flex-col gap-1">
+            <label className="flex min-w-0 flex-1 flex-col gap-1">
               <span className="text-[11px] font-semibold uppercase text-muted">Повторения</span>
               <input
                 inputMode="numeric"
                 value={reps}
                 onChange={(e) => setReps(e.target.value)}
-                className="tabular rounded-xl bg-board px-3 py-2.5 text-[18px] font-bold text-chalk outline-none"
+                className="tabular w-full min-w-0 rounded-xl bg-board px-3 py-2.5 text-[18px] font-bold text-chalk outline-none"
               />
             </label>
           )}

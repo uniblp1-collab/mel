@@ -339,7 +339,7 @@ export function TimerScreen() {
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="mb-3 flex items-center justify-between gap-3">
+    <div className="mb-3 flex flex-col gap-2">
       <span className="text-[13px] font-semibold uppercase tracking-wide text-muted">{label}</span>
       <div className="flex gap-2">{children}</div>
     </div>
@@ -363,20 +363,20 @@ function Stepper({
 }) {
   const clamp = (v: number) => Math.max(min, Math.min(max, v));
   return (
-    <div className="flex items-center gap-1 rounded-xl bg-surface px-1.5 py-1">
+    <div className="flex min-w-0 flex-1 items-center justify-between gap-1 rounded-xl bg-surface px-1.5 py-1">
       <button
         onClick={() => onChange(clamp(value - step))}
-        className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-[20px] font-bold text-chalk"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/5 text-[20px] font-bold text-chalk"
       >
         −
       </button>
-      <span className="tabular w-14 text-center text-[15px] font-bold text-chalk">
+      <span className="tabular min-w-0 flex-1 text-center text-[15px] font-bold text-chalk">
         {value}
         {suffix ? ` ${suffix}` : ''}
       </span>
       <button
         onClick={() => onChange(clamp(value + step))}
-        className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-[20px] font-bold text-chalk"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/5 text-[20px] font-bold text-chalk"
       >
         +
       </button>

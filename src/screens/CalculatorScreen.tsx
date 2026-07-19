@@ -85,8 +85,8 @@ export function CalculatorScreen() {
       )}
 
       <h2 className="mb-2 mt-8 text-[13px] font-semibold uppercase tracking-wide text-muted">Кг ⇄ Фунты</h2>
-      <div className="flex items-center gap-3">
-        <label className="flex flex-1 flex-col gap-1.5">
+      <div className="flex items-center gap-2">
+        <label className="flex min-w-0 flex-1 flex-col gap-1.5">
           <span className="text-[11px] font-semibold uppercase text-muted">Кг</span>
           <input
             inputMode="decimal"
@@ -95,11 +95,11 @@ export function CalculatorScreen() {
               setConvertKg(e.target.value);
               setConvertLb(e.target.value ? String(kgToLb(Number(e.target.value))) : '');
             }}
-            className="tabular rounded-xl bg-surface px-3.5 py-3 text-[16px] font-bold text-chalk outline-none"
+            className="tabular w-full min-w-0 rounded-xl bg-surface px-3.5 py-3 text-[16px] font-bold text-chalk outline-none"
           />
         </label>
-        <span className="mt-4 text-muted">=</span>
-        <label className="flex flex-1 flex-col gap-1.5">
+        <span className="mt-4 shrink-0 text-muted">=</span>
+        <label className="flex min-w-0 flex-1 flex-col gap-1.5">
           <span className="text-[11px] font-semibold uppercase text-muted">Фунты</span>
           <input
             inputMode="decimal"
@@ -108,7 +108,7 @@ export function CalculatorScreen() {
               setConvertLb(e.target.value);
               setConvertKg(e.target.value ? String(lbToKg(Number(e.target.value))) : '');
             }}
-            className="tabular rounded-xl bg-surface px-3.5 py-3 text-[16px] font-bold text-chalk outline-none"
+            className="tabular w-full min-w-0 rounded-xl bg-surface px-3.5 py-3 text-[16px] font-bold text-chalk outline-none"
           />
         </label>
       </div>

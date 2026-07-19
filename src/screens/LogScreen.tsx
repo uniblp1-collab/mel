@@ -181,21 +181,21 @@ export function LogScreen() {
 
       <div className="flex flex-col gap-5">
         <div className="flex gap-3">
-          <label className="flex flex-1 flex-col gap-1.5">
+          <label className="flex min-w-0 flex-1 flex-col gap-1.5">
             <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">Дата</span>
             <input
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="rounded-xl bg-surface px-3.5 py-3 text-[15px] text-chalk outline-none"
+              className="w-full min-w-0 rounded-xl bg-surface px-3.5 py-3 text-[15px] text-chalk outline-none"
             />
           </label>
-          <label className="flex flex-1 flex-col gap-1.5">
+          <label className="flex min-w-0 flex-1 flex-col gap-1.5">
             <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">Формат</span>
             <select
               value={format}
               onChange={(e) => setFormat(e.target.value as WodFormat)}
-              className="rounded-xl bg-surface px-3.5 py-3 text-[15px] text-chalk outline-none"
+              className="w-full min-w-0 rounded-xl bg-surface px-3.5 py-3 text-[15px] text-chalk outline-none"
             >
               {WOD_FORMATS.map((f) => (
                 <option key={f.value} value={f.value}>

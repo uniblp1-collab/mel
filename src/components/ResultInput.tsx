@@ -81,9 +81,9 @@ function NumberField({
   suffix?: string;
 }) {
   return (
-    <label className="flex flex-1 flex-col gap-1.5">
+    <label className="flex min-w-0 flex-1 flex-col gap-1.5">
       <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">{label}</span>
-      <div className="flex items-center gap-1.5 rounded-xl bg-surface px-3.5 py-3">
+      <div className="flex min-w-0 items-center gap-1.5 rounded-xl bg-surface px-3.5 py-3">
         <input
           inputMode="decimal"
           value={value ?? ''}

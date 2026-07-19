@@ -62,14 +62,14 @@ export function BodyWeightScreen() {
       <h1 className="mb-4 text-[22px] font-extrabold text-chalk">Вес тела</h1>
 
       <div className="flex items-end gap-3">
-        <label className="flex flex-1 flex-col gap-1.5">
+        <label className="flex min-w-0 flex-1 flex-col gap-1.5">
           <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">Новое взвешивание</span>
           <input
             inputMode="decimal"
             value={weight}
             onChange={(e) => setWeight(e.target.value)}
             placeholder="кг"
-            className="tabular rounded-xl bg-surface px-3.5 py-3 text-[18px] font-bold text-chalk outline-none placeholder:text-muted"
+            className="tabular w-full min-w-0 rounded-xl bg-surface px-3.5 py-3 text-[18px] font-bold text-chalk outline-none placeholder:text-muted"
           />
         </label>
         <button onClick={addWeight} className="rounded-xl bg-accent px-5 py-3 text-[14px] font-extrabold text-board">
@@ -107,14 +107,14 @@ export function BodyWeightScreen() {
       )}
 
       <div className="mt-6 flex items-end gap-3">
-        <label className="flex flex-1 flex-col gap-1.5">
+        <label className="flex min-w-0 flex-1 flex-col gap-1.5">
           <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">Целевой вес, кг</span>
           <input
             inputMode="decimal"
             value={target}
             onChange={(e) => setTarget(e.target.value)}
             placeholder="—"
-            className="tabular rounded-xl bg-surface px-3.5 py-3 text-[15px] font-semibold text-chalk outline-none placeholder:text-muted"
+            className="tabular w-full min-w-0 rounded-xl bg-surface px-3.5 py-3 text-[15px] font-semibold text-chalk outline-none placeholder:text-muted"
           />
         </label>
         <button
