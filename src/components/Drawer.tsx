@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { IconClose, IconPercent, IconBook, IconScale, IconSettings, IconDownload, IconTimer } from './Icons';
+import { IconClose, IconPercent, IconBook, IconScale, IconSettings, IconTimer } from './Icons';
 import { MelWordmark } from './Logo';
 
 interface DrawerProps {
@@ -7,13 +7,13 @@ interface DrawerProps {
   onClose: () => void;
 }
 
+// Экспорт данных доступен из Настроек — в меню не дублируем.
 const items = [
   { to: '/timer', label: 'Таймер', icon: IconTimer },
   { to: '/calculator', label: 'Калькулятор процентов', icon: IconPercent },
   { to: '/movements', label: 'Библиотека движений', icon: IconBook },
   { to: '/bodyweight', label: 'Вес тела', icon: IconScale },
   { to: '/settings', label: 'Настройки', icon: IconSettings },
-  { to: '/export', label: 'Экспорт данных', icon: IconDownload },
 ];
 
 export function Drawer({ open, onClose }: DrawerProps) {

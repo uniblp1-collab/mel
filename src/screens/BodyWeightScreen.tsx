@@ -15,6 +15,15 @@ function movementIdFor(name: string): string {
   return `mv-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
 }
 
+/** Разбирает вес с точностью до сотых, принимая и точку, и запятую. */
+function parseKg(raw: string): number | null {
+  const s = raw.trim().replace(',', '.');
+  if (s === '') return null;
+  const n = parseFloat(s);
+  if (Number.isNaN(n)) return null;
+  return Math.round(n * 100) / 100;
+}
+
 export function BodyWeightScreen() {
   const navigate = useNavigate();
   const weights = useBodyWeights();
@@ -28,9 +37,8 @@ export function BodyWeightScreen() {
     setTarget(settings.targetWeightKg?.toString() ?? '');
   }, [settings.targetWeightKg]);
 
-  const parsedTarget = target.trim() === '' ? null : Number(target);
-  const targetDirty =
-    (parsedTarget === null || !Number.isNaN(parsedTarget)) && parsedTarget !== settings.targetWeightKg;
+  const parsedTarget = parseKg(target);
+  const targetDirty = parsedTarget !== settings.targetWeightKg;
 
   const latest = weights && weights.length > 0 ? weights[weights.length - 1] : null;
 
@@ -44,8 +52,8 @@ export function BodyWeightScreen() {
   }, [oneRms]);
 
   async function addWeight() {
-    const w = Number(weight);
-    if (!w) return;
+    const w = parseKg(weight);
+    if (w == null || w <= 0) return;
     await db.bodyWeights.add({
       id: crypto.randomUUID(),
       weightKg: w,

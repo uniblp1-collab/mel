@@ -275,11 +275,13 @@ export function TimerScreen() {
           >
             <span className="text-[14px] font-semibold text-chalk">Отсчёт 10 секунд перед стартом</span>
             <span
-              className={`relative h-6 w-11 rounded-full transition-colors ${prepEnabled ? 'bg-accent' : 'bg-white/15'}`}
+              className={`inline-flex h-7 w-12 shrink-0 items-center rounded-full px-1 transition-colors ${
+                prepEnabled ? 'bg-accent' : 'bg-white/15'
+              }`}
             >
               <span
-                className={`absolute top-0.5 h-5 w-5 rounded-full bg-board transition-transform ${
-                  prepEnabled ? 'translate-x-[22px]' : 'translate-x-0.5'
+                className={`h-5 w-5 rounded-full bg-board transition-transform ${
+                  prepEnabled ? 'translate-x-5' : 'translate-x-0'
                 }`}
               />
             </span>
