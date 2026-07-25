@@ -31,6 +31,15 @@ export interface Syncable {
   deleted: boolean; // мягкое удаление (SR-14)
 }
 
+/** Движение в составе комплекса — собирается из библиотеки движений (FR-6). */
+export interface WorkoutMovement {
+  movementId: string;
+  nameRu: string;
+  nameEn: string;
+  reps?: number;
+  weightKg?: number;
+}
+
 export interface Workout extends Syncable {
   id: string;
   date: string; // ISO date yyyy-MM-dd
@@ -46,6 +55,7 @@ export interface Workout extends Syncable {
   prDeltaLabel: string | null;
   track: TrackTag;
   photoId: string | null;
+  movements?: WorkoutMovement[]; // состав своего комплекса (необязательно)
   createdAt: string;
 }
 

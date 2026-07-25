@@ -17,6 +17,7 @@ export interface WorkoutDraft {
   rpe: number | null;
   track: Workout['track'];
   photoId: string | null;
+  movements?: Workout['movements'];
 }
 
 export async function saveWorkout(draft: WorkoutDraft): Promise<Workout> {
@@ -48,6 +49,7 @@ export async function saveWorkout(draft: WorkoutDraft): Promise<Workout> {
     prDeltaLabel: null,
     track: draft.track,
     photoId: draft.photoId,
+    movements: draft.movements,
     createdAt: draft.id ? ((await db.workouts.get(draft.id))?.createdAt ?? now) : now,
     updatedAt: now,
     deleted: false,

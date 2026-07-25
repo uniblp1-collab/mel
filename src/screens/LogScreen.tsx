@@ -4,12 +4,14 @@ import { db } from '../db/db';
 import { useWods } from '../lib/hooks';
 import { todayISO } from '../lib/format';
 import { resultTypeForFormat, WOD_FORMATS } from '../types';
-import type { Result, Scaling, TrackTag, Wod, WodFormat } from '../types';
+import type { Result, Scaling, TrackTag, Wod, WodFormat, WorkoutMovement } from '../types';
 import { WodPicker } from './WodPicker';
 import { ResultInput } from '../components/ResultInput';
+import { MovementPicker } from '../components/MovementPicker';
 import { saveWorkout, deleteWorkout } from '../lib/saveWorkout';
 import { notifyDataChanged } from '../store/syncStore';
-import { IconCamera, IconClose, IconStar, IconTrash } from '../components/Icons';
+import { describeMovements } from '../lib/movements';
+import { IconCamera, IconClose, IconPlus, IconStar, IconTrash } from '../components/Icons';
 import { compressImage } from '../lib/photo';
 
 const TRACK_OPTIONS: { value: TrackTag; label: string }[] = [
@@ -26,8 +28,10 @@ export function LogScreen() {
   const wods = useWods();
 
   const [pickerOpen, setPickerOpen] = useState(!isEdit);
+  const [movementPickerOpen, setMovementPickerOpen] = useState(false);
   const [selectedWod, setSelectedWod] = useState<Wod | null>(null);
   const [customName, setCustomName] = useState<string | null>(null);
+  const [movements, setMovements] = useState<WorkoutMovement[]>([]);
   const [format, setFormat] = useState<WodFormat>('ForTime');
   const [date, setDate] = useState(todayISO());
   const [result, setResult] = useState<Result>({});
@@ -50,6 +54,7 @@ export function LogScreen() {
       if (!w) return;
       setDate(w.date);
       setCustomName(w.customName);
+      setMovements(w.movements ?? []);
       setFormat(w.format);
       setResult(w.result);
       setScaling(w.scaling);
@@ -72,9 +77,26 @@ export function LogScreen() {
   function handlePick(wod: Wod) {
     setSelectedWod(wod);
     setCustomName(null);
+    setMovements([]);
     setFormat(wod.format);
     setTrack(wod.category === 'hero' || wod.category === 'girls' ? 'metcon' : 'custom');
     setPickerOpen(false);
+  }
+
+  function addMovements(added: WorkoutMovement[]) {
+    setMovements((prev) => {
+      const existing = new Set(prev.map((m) => m.movementId));
+      return [...prev, ...added.filter((m) => !existing.has(m.movementId))];
+    });
+    setMovementPickerOpen(false);
+  }
+
+  function updateMovement(i: number, patch: Partial<WorkoutMovement>) {
+    setMovements((prev) => prev.map((m, idx) => (idx === i ? { ...m, ...patch } : m)));
+  }
+
+  function removeMovement(i: number) {
+    setMovements((prev) => prev.filter((_, idx) => idx !== i));
   }
 
   function handleCustom(name: string, fmt: WodFormat) {
@@ -93,7 +115,12 @@ export function LogScreen() {
   }
 
   async function handleSave() {
-    if (!selectedWod && !customName) {
+    // Название своего комплекса можно не вводить — соберём из состава.
+    const effectiveCustomName = selectedWod
+      ? null
+      : customName?.trim() || (movements.length ? describeMovements(movements) : null);
+
+    if (!selectedWod && !effectiveCustomName) {
       setPickerOpen(true);
       return;
     }
@@ -109,7 +136,7 @@ export function LogScreen() {
         id,
         date,
         wodId: selectedWod?.id ?? null,
-        customName: selectedWod ? null : customName,
+        customName: effectiveCustomName,
         format,
         resultType,
         result,
@@ -118,6 +145,7 @@ export function LogScreen() {
         rpe,
         track,
         photoId,
+        movements: selectedWod ? undefined : movements.length ? movements : undefined,
       });
       navigate(saved.isPR ? `/pr-celebration/${saved.id}` : '/', { replace: true });
     } finally {
@@ -144,6 +172,12 @@ export function LogScreen() {
           else setPickerOpen(false);
         }}
       />
+    );
+  }
+
+  if (movementPickerOpen) {
+    return (
+      <MovementPicker already={movements} onConfirm={addMovements} onClose={() => setMovementPickerOpen(false)} />
     );
   }
 
@@ -207,6 +241,61 @@ export function LogScreen() {
             </select>
           </label>
         </div>
+
+        {!selectedWod && (
+          <div className="flex flex-col gap-2">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">Название комплекса</span>
+              <input
+                value={customName ?? ''}
+                onChange={(e) => setCustomName(e.target.value)}
+                placeholder={movements.length ? 'необязательно — соберём из движений' : 'напр. Свой меткон'}
+                className="w-full min-w-0 rounded-xl bg-surface px-3.5 py-3 text-[15px] font-semibold text-chalk outline-none placeholder:text-muted"
+              />
+            </label>
+
+            <span className="mt-1 text-[12px] font-semibold uppercase tracking-wide text-muted">Состав комплекса</span>
+            {movements.map((m, i) => (
+              <div key={m.movementId} className="flex items-center gap-2 rounded-xl bg-surface px-3 py-2.5">
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-[14px] font-semibold text-chalk">{m.nameRu}</span>
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <input
+                      inputMode="numeric"
+                      value={m.reps ?? ''}
+                      onChange={(e) =>
+                        updateMovement(i, { reps: e.target.value === '' ? undefined : Number(e.target.value) })
+                      }
+                      placeholder="повт."
+                      className="tabular w-16 rounded-lg bg-board px-2 py-1.5 text-[13px] font-bold text-chalk outline-none placeholder:text-muted"
+                    />
+                    <input
+                      inputMode="decimal"
+                      value={m.weightKg ?? ''}
+                      onChange={(e) =>
+                        updateMovement(i, {
+                          weightKg: e.target.value === '' ? undefined : Number(e.target.value.replace(',', '.')),
+                        })
+                      }
+                      placeholder="кг"
+                      className="tabular w-16 rounded-lg bg-board px-2 py-1.5 text-[13px] font-bold text-chalk outline-none placeholder:text-muted"
+                    />
+                  </div>
+                </div>
+                <button onClick={() => removeMovement(i)} className="shrink-0 p-1.5 text-muted" aria-label="Убрать движение">
+                  <IconClose size={18} />
+                </button>
+              </div>
+            ))}
+            <button
+              onClick={() => setMovementPickerOpen(true)}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-white/15 py-3 text-[14px] font-semibold text-chalk"
+            >
+              <IconPlus size={16} />
+              Добавить движение из библиотеки
+            </button>
+          </div>
+        )}
 
         <ResultInput resultType={resultType} result={result} onChange={setResult} />
 
