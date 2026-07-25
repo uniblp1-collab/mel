@@ -262,13 +262,25 @@ export function LogScreen() {
                   <div className="mt-1.5 flex items-center gap-2">
                     <input
                       inputMode="numeric"
-                      value={m.reps ?? ''}
+                      value={m.amount ?? m.reps ?? ''}
                       onChange={(e) =>
-                        updateMovement(i, { reps: e.target.value === '' ? undefined : Number(e.target.value) })
+                        updateMovement(i, {
+                          amount: e.target.value === '' ? undefined : Number(e.target.value),
+                          reps: undefined,
+                        })
                       }
-                      placeholder="повт."
+                      placeholder="кол-во"
                       className="tabular w-16 rounded-lg bg-board px-2 py-1.5 text-[13px] font-bold text-chalk outline-none placeholder:text-muted"
                     />
+                    <select
+                      value={m.unit ?? 'reps'}
+                      onChange={(e) => updateMovement(i, { unit: e.target.value as WorkoutMovement['unit'] })}
+                      className="rounded-lg bg-board px-2 py-1.5 text-[13px] font-bold text-chalk outline-none"
+                    >
+                      <option value="reps">повт.</option>
+                      <option value="m">метры</option>
+                      <option value="cal">кал</option>
+                    </select>
                     <input
                       inputMode="decimal"
                       value={m.weightKg ?? ''}
@@ -278,7 +290,7 @@ export function LogScreen() {
                         })
                       }
                       placeholder="кг"
-                      className="tabular w-16 rounded-lg bg-board px-2 py-1.5 text-[13px] font-bold text-chalk outline-none placeholder:text-muted"
+                      className="tabular w-14 rounded-lg bg-board px-2 py-1.5 text-[13px] font-bold text-chalk outline-none placeholder:text-muted"
                     />
                   </div>
                 </div>

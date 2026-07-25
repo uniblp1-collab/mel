@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Movement, WorkoutMovement } from '../types';
 import { useMovements } from '../lib/hooks';
+import { defaultUnitFor } from '../lib/movements';
 import { IconSearch, IconCheck } from './Icons';
 
 interface Props {
@@ -42,7 +43,12 @@ export function MovementPicker({ already, onConfirm, onClose }: Props) {
   function confirm() {
     const chosen = (movements ?? [])
       .filter((m) => picked.has(m.id))
-      .map<WorkoutMovement>((m) => ({ movementId: m.id, nameRu: m.nameRu, nameEn: m.nameEn }));
+      .map<WorkoutMovement>((m) => ({
+        movementId: m.id,
+        nameRu: m.nameRu,
+        nameEn: m.nameEn,
+        unit: defaultUnitFor(m.nameEn),
+      }));
     onConfirm(chosen);
   }
 

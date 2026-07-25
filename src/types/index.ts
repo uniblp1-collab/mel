@@ -31,13 +31,18 @@ export interface Syncable {
   deleted: boolean; // мягкое удаление (SR-14)
 }
 
+/** Единица измерения объёма движения: повторения, метры, калории. */
+export type MovementUnit = 'reps' | 'm' | 'cal';
+
 /** Движение в составе комплекса — собирается из библиотеки движений (FR-6). */
 export interface WorkoutMovement {
   movementId: string;
   nameRu: string;
   nameEn: string;
-  reps?: number;
-  weightKg?: number;
+  amount?: number; // объём: повторения / метры / калории
+  unit?: MovementUnit; // по умолчанию 'reps'
+  weightKg?: number; // отягощение (напр. бег/ходьба с весом)
+  reps?: number; // legacy — читается как amount, если amount не задан
 }
 
 export interface Workout extends Syncable {

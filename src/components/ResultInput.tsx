@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Result, ResultType } from '../types';
 
 interface Props {
@@ -7,11 +7,13 @@ interface Props {
   onChange: (result: Result) => void;
 }
 
-/** Поле времени по маске мм:сс — разделитель всегда на месте,
- *  секунды ограничены 0–59, минуты до 3 цифр. */
+/** Поле времени по маске мм:сс — разделитель всегда на месте, минуты и секунды
+ *  максимум по 2 цифры, секунды 0–59. После двух цифр минут фокус сам уходит
+ *  на секунды. */
 function TimeField({ seconds, onChange }: { seconds?: number; onChange: (s?: number) => void }) {
   const [min, setMin] = useState(seconds != null ? String(Math.floor(seconds / 60)) : '');
   const [sec, setSec] = useState(seconds != null ? String(seconds % 60).padStart(2, '0') : '');
+  const secRef = useRef<HTMLInputElement>(null);
 
   // Синхронизация при внешней смене значения (загрузка записи для редактирования).
   useEffect(() => {
@@ -31,9 +33,14 @@ function TimeField({ seconds, onChange }: { seconds?: number; onChange: (s?: num
   }
 
   function handleMin(v: string) {
-    const d = v.replace(/\D/g, '').slice(0, 3);
+    const d = v.replace(/\D/g, '').slice(0, 2);
     setMin(d);
     commit(d, sec);
+    // После двух цифр минут автоматически переходим к секундам.
+    if (d.length === 2) {
+      secRef.current?.focus();
+      secRef.current?.select();
+    }
   }
 
   function handleSec(v: string) {
@@ -47,6 +54,7 @@ function TimeField({ seconds, onChange }: { seconds?: number; onChange: (s?: num
     <div className="flex items-center rounded-xl bg-surface px-4 py-3">
       <input
         inputMode="numeric"
+        maxLength={2}
         value={min}
         placeholder="0"
         onChange={(e) => handleMin(e.target.value)}
@@ -55,7 +63,9 @@ function TimeField({ seconds, onChange }: { seconds?: number; onChange: (s?: num
       />
       <span className="px-2 text-[26px] font-bold text-muted">:</span>
       <input
+        ref={secRef}
         inputMode="numeric"
+        maxLength={2}
         value={sec}
         placeholder="00"
         onChange={(e) => handleSec(e.target.value)}
