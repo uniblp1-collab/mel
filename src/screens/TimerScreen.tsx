@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IconChevronLeft, IconPlay, IconPause, IconReset } from '../components/Icons';
-import { beep, initAudio, releaseWakeLock, requestWakeLock } from '../lib/timerAudio';
+import { beep, countdownBeep, goBeep, finalBeep, initAudio, releaseWakeLock, requestWakeLock } from '../lib/timerAudio';
 
 type Mode = 'fortime' | 'amrap' | 'emom' | 'tabata';
 type Status = 'idle' | 'running' | 'paused' | 'done';
@@ -63,33 +63,36 @@ export function TimerScreen() {
     rafRef.current = null;
   }, []);
 
-  // Сигналы на границах целых секунд.
+  // Сигналы на границах целых секунд. Отсчёт — громкий «часовой» бип.
   const onSecond = useCallback(
     (w: number) => {
       if (w < 0) {
-        if (w >= -3) beep(660, 0.1);
+        if (w >= -3) countdownBeep();
         return;
       }
       if (w === 0) {
-        beep(1250, 0.35, 0.6); // GO
+        goBeep(); // старт
         return;
       }
       if (mode === 'amrap') {
         const rem = totalSec - w;
-        if (rem > 0 && rem <= 2) beep(660, 0.1);
+        if (rem > 0 && rem <= 3) countdownBeep();
       } else if (mode === 'emom') {
         if (w < totalSec) {
-          if (w % emomInterval === 0) beep(1050, 0.3, 0.6);
+          if (w % emomInterval === 0) goBeep();
           else {
             const left = emomInterval - (w % emomInterval);
-            if (left <= 3) beep(660, 0.08);
+            if (left <= 3) countdownBeep();
           }
         }
       } else if (mode === 'tabata') {
         const cyc = tabWork + tabRest;
         const phase = (t: number) => (t % cyc < tabWork ? 'work' : 'rest');
+        const left = cyc - (w % cyc) > tabRest ? tabWork - (w % cyc) : cyc - (w % cyc);
         if (w < totalSec && phase(w) !== phase(w - 1)) {
-          beep(phase(w) === 'work' ? 1050 : 520, 0.3, 0.6);
+          beep(phase(w) === 'work' ? 1320 : 600, 0.4, 1);
+        } else if (w < totalSec && left <= 3 && left > 0) {
+          countdownBeep();
         }
       }
     },
@@ -100,7 +103,7 @@ export function TimerScreen() {
     stopLoop();
     setStatus('done');
     setDisplayMs(Number.isFinite(totalSec) ? totalSec * 1000 : baseRef.current);
-    beep(1400, 0.6, 0.6);
+    finalBeep();
     releaseWakeLock();
   }, [stopLoop, totalSec]);
 
