@@ -9,6 +9,10 @@ import type {
   Settings,
   AuthToken,
   SyncMeta,
+  Membership,
+  Attendance,
+  Reminder,
+  LevelConfig,
 } from '../types';
 
 export class MelDatabase extends Dexie {
@@ -21,6 +25,10 @@ export class MelDatabase extends Dexie {
   settings!: Table<Settings, string>;
   auth!: Table<AuthToken, string>;
   syncMeta!: Table<SyncMeta, string>;
+  memberships!: Table<Membership, string>;
+  attendances!: Table<Attendance, string>;
+  reminders!: Table<Reminder, string>;
+  levelConfig!: Table<LevelConfig, string>;
 
   constructor() {
     super('mel-db');
@@ -65,6 +73,22 @@ export class MelDatabase extends Dexie {
         await tx.table('bodyWeights').toCollection().modify((r) => {
           if (r.updatedAt == null) r.updatedAt = dateToIso(r.date);
           if (r.deleted == null) r.deleted = false;
+        });
+      });
+
+    // v3 — модуль «Членство, Уровни, Календарь».
+    this.version(3)
+      .stores({
+        workouts: 'id, date, wodId, scaling, isPR, createdAt, updatedAt, deleted, membershipId',
+        memberships: 'id, type, startDate, expiryDate, updatedAt, deleted',
+        attendances: 'id, date, membershipId, updatedAt, deleted',
+        reminders: 'id, type, date, updatedAt, deleted',
+        levelConfig: 'id',
+      })
+      .upgrade(async (tx) => {
+        await tx.table('workouts').toCollection().modify((w) => {
+          if (w.countsAsTraining == null) w.countsAsTraining = true;
+          if (w.membershipId === undefined) w.membershipId = null;
         });
       });
   }

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { db } from '../db/db';
-import { useWods } from '../lib/hooks';
+import { useWods, useMemberships } from '../lib/hooks';
+import { activeMemberships } from '../lib/membership';
 import { todayISO } from '../lib/format';
 import { resultTypeForFormat, WOD_FORMATS } from '../types';
 import type { Result, Scaling, TrackTag, Wod, WodFormat, WorkoutMovement } from '../types';
@@ -26,6 +27,8 @@ export function LogScreen() {
   const { id } = useParams();
   const isEdit = Boolean(id);
   const wods = useWods();
+  const memberships = useMemberships();
+  const active = activeMemberships(memberships ?? [])[0] ?? null;
 
   const [pickerOpen, setPickerOpen] = useState(!isEdit);
   const [movementPickerOpen, setMovementPickerOpen] = useState(false);
@@ -42,6 +45,8 @@ export function LogScreen() {
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [existingPhotoId, setExistingPhotoId] = useState<string | null>(null);
   const [existingPhotoUrl, setExistingPhotoUrl] = useState<string | null>(null);
+  const [countsAsTraining, setCountsAsTraining] = useState(true);
+  const [existingMembershipId, setExistingMembershipId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(!isEdit);
 
@@ -61,6 +66,8 @@ export function LogScreen() {
       setRpe(w.rpe);
       setNotes(w.notes);
       setTrack(w.track);
+      setCountsAsTraining(w.countsAsTraining !== false);
+      setExistingMembershipId(w.membershipId ?? null);
       setExistingPhotoId(w.photoId);
       if (w.wodId) {
         const wod = await db.wods.get(w.wodId);
@@ -146,6 +153,8 @@ export function LogScreen() {
         track,
         photoId,
         movements: selectedWod ? undefined : movements.length ? movements : undefined,
+        countsAsTraining,
+        membershipId: countsAsTraining ? (isEdit ? existingMembershipId : (active?.id ?? null)) : null,
       });
       navigate(saved.isPR ? `/pr-celebration/${saved.id}` : '/', { replace: true });
     } finally {
@@ -310,6 +319,29 @@ export function LogScreen() {
         )}
 
         <ResultInput resultType={resultType} result={result} onChange={setResult} />
+
+        <button
+          onClick={() => setCountsAsTraining((v) => !v)}
+          className="flex items-center justify-between rounded-xl bg-surface px-4 py-3 text-left"
+        >
+          <div className="min-w-0">
+            <span className="block text-[14px] font-semibold text-chalk">Списать с абонемента</span>
+            <span className="text-[12px] text-muted">
+              {active ? 'зачётная тренировка' : 'засчитать в уровень'}
+            </span>
+          </div>
+          <span
+            className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full px-1 transition-colors ${
+              countsAsTraining ? 'bg-accent' : 'bg-white/15'
+            }`}
+          >
+            <span
+              className={`h-5 w-5 rounded-full bg-board transition-transform ${
+                countsAsTraining ? 'translate-x-5' : 'translate-x-0'
+              }`}
+            />
+          </span>
+        </button>
 
         <div className="flex flex-col gap-1.5">
           <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">Масштабирование</span>

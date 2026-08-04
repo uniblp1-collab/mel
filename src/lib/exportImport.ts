@@ -1,5 +1,16 @@
 import { db } from '../db/db';
-import type { Workout, Wod, Movement, OneRepMax, BodyWeight, Settings } from '../types';
+import type {
+  Workout,
+  Wod,
+  Movement,
+  OneRepMax,
+  BodyWeight,
+  Settings,
+  Membership,
+  Attendance,
+  Reminder,
+  LevelConfig,
+} from '../types';
 import { SYNC_SCHEMA_VERSION } from './sync/config';
 import { recomputeAllPRs } from './pr';
 
@@ -16,18 +27,27 @@ export interface ExportPayload {
   oneRepMaxes: OneRepMax[];
   bodyWeights: BodyWeight[];
   settings: Settings | undefined;
+  memberships?: Membership[];
+  attendances?: Attendance[];
+  reminders?: Reminder[];
+  levelConfig?: LevelConfig;
 }
 
 export async function buildExportPayload(): Promise<ExportPayload> {
-  const [workouts, wods, movements, oneRepMaxes, bodyWeights, settings, meta] = await Promise.all([
-    db.workouts.toArray(),
-    db.wods.toArray(),
-    db.movements.toArray(),
-    db.oneRepMaxes.toArray(),
-    db.bodyWeights.toArray(),
-    db.settings.get('main'),
-    db.syncMeta.get('main'),
-  ]);
+  const [workouts, wods, movements, oneRepMaxes, bodyWeights, settings, meta, memberships, attendances, reminders, levelConfig] =
+    await Promise.all([
+      db.workouts.toArray(),
+      db.wods.toArray(),
+      db.movements.toArray(),
+      db.oneRepMaxes.toArray(),
+      db.bodyWeights.toArray(),
+      db.settings.get('main'),
+      db.syncMeta.get('main'),
+      db.memberships.toArray(),
+      db.attendances.toArray(),
+      db.reminders.toArray(),
+      db.levelConfig.get('main'),
+    ]);
   const now = new Date().toISOString();
   return {
     schema: SYNC_SCHEMA_VERSION,
@@ -40,6 +60,10 @@ export async function buildExportPayload(): Promise<ExportPayload> {
     oneRepMaxes,
     bodyWeights,
     settings,
+    memberships,
+    attendances,
+    reminders,
+    levelConfig,
   };
 }
 
@@ -122,7 +146,18 @@ export async function importJSON(file: File): Promise<void> {
 
   await db.transaction(
     'rw',
-    [db.workouts, db.wods, db.movements, db.oneRepMaxes, db.bodyWeights, db.settings],
+    [
+      db.workouts,
+      db.wods,
+      db.movements,
+      db.oneRepMaxes,
+      db.bodyWeights,
+      db.settings,
+      db.memberships,
+      db.attendances,
+      db.reminders,
+      db.levelConfig,
+    ],
     async () => {
       await Promise.all([
         db.workouts.clear(),
@@ -130,13 +165,20 @@ export async function importJSON(file: File): Promise<void> {
         db.movements.clear(),
         db.oneRepMaxes.clear(),
         db.bodyWeights.clear(),
+        db.memberships.clear(),
+        db.attendances.clear(),
+        db.reminders.clear(),
       ]);
       await db.workouts.bulkAdd((data.workouts ?? []).map((w) => withSyncFields(w, now)) as Workout[]);
       await db.wods.bulkAdd((data.wods ?? []).map((w) => withSyncFields(w, now)) as Wod[]);
       await db.movements.bulkAdd(data.movements ?? []);
       await db.oneRepMaxes.bulkAdd((data.oneRepMaxes ?? []).map((r) => withSyncFields(r, now)) as OneRepMax[]);
       await db.bodyWeights.bulkAdd((data.bodyWeights ?? []).map((r) => withSyncFields(r, now)) as BodyWeight[]);
+      await db.memberships.bulkAdd((data.memberships ?? []).map((r) => withSyncFields(r, now)) as Membership[]);
+      await db.attendances.bulkAdd((data.attendances ?? []).map((r) => withSyncFields(r, now)) as Attendance[]);
+      await db.reminders.bulkAdd((data.reminders ?? []).map((r) => withSyncFields(r, now)) as Reminder[]);
       if (data.settings) await db.settings.put(data.settings);
+      if (data.levelConfig) await db.levelConfig.put(data.levelConfig);
     },
   );
 

@@ -1,5 +1,5 @@
 import { db } from '../../db/db';
-import type { Workout, Wod, OneRepMax, BodyWeight, Syncable } from '../../types';
+import type { Workout, Wod, OneRepMax, BodyWeight, Membership, Attendance, Reminder, Syncable } from '../../types';
 import { SYNC_SCHEMA_VERSION } from './config';
 import { recomputeAllPRs } from '../pr';
 
@@ -13,15 +13,21 @@ export interface SyncFile {
   wods: Wod[];
   oneRepMaxes: OneRepMax[];
   bodyWeights: BodyWeight[];
+  memberships?: Membership[];
+  attendances?: Attendance[];
+  reminders?: Reminder[];
 }
 
 /** Собирает полный файл журнала (включая tombstones) — общий формат для синхро и экспорта. */
 export async function buildSyncFile(deviceId: string): Promise<SyncFile> {
-  const [workouts, wods, oneRepMaxes, bodyWeights] = await Promise.all([
+  const [workouts, wods, oneRepMaxes, bodyWeights, memberships, attendances, reminders] = await Promise.all([
     db.workouts.toArray(),
     db.wods.toArray(),
     db.oneRepMaxes.toArray(),
     db.bodyWeights.toArray(),
+    db.memberships.toArray(),
+    db.attendances.toArray(),
+    db.reminders.toArray(),
   ]);
   return {
     schema: SYNC_SCHEMA_VERSION,
@@ -31,6 +37,9 @@ export async function buildSyncFile(deviceId: string): Promise<SyncFile> {
     wods,
     oneRepMaxes,
     bodyWeights,
+    memberships,
+    attendances,
+    reminders,
   };
 }
 
@@ -83,13 +92,29 @@ export async function mergeRemoteIntoLocal(remote: unknown, deviceId: string): P
   const mergedWods = pruneTombstones(mergeById(local.wods, remoteFile?.wods ?? []), nowMs);
   const mergedOneRms = pruneTombstones(mergeById(local.oneRepMaxes, remoteFile?.oneRepMaxes ?? []), nowMs);
   const mergedBody = pruneTombstones(mergeById(local.bodyWeights, remoteFile?.bodyWeights ?? []), nowMs);
+  const mergedMemberships = pruneTombstones(
+    mergeById(local.memberships ?? [], remoteFile?.memberships ?? []),
+    nowMs,
+  );
+  const mergedAttendances = pruneTombstones(
+    mergeById(local.attendances ?? [], remoteFile?.attendances ?? []),
+    nowMs,
+  );
+  const mergedReminders = pruneTombstones(mergeById(local.reminders ?? [], remoteFile?.reminders ?? []), nowMs);
 
-  await db.transaction('rw', [db.workouts, db.wods, db.oneRepMaxes, db.bodyWeights], async () => {
-    await db.workouts.bulkPut(mergedWorkouts);
-    await db.wods.bulkPut(mergedWods);
-    await db.oneRepMaxes.bulkPut(mergedOneRms);
-    await db.bodyWeights.bulkPut(mergedBody);
-  });
+  await db.transaction(
+    'rw',
+    [db.workouts, db.wods, db.oneRepMaxes, db.bodyWeights, db.memberships, db.attendances, db.reminders],
+    async () => {
+      await db.workouts.bulkPut(mergedWorkouts);
+      await db.wods.bulkPut(mergedWods);
+      await db.oneRepMaxes.bulkPut(mergedOneRms);
+      await db.bodyWeights.bulkPut(mergedBody);
+      await db.memberships.bulkPut(mergedMemberships);
+      await db.attendances.bulkPut(mergedAttendances);
+      await db.reminders.bulkPut(mergedReminders);
+    },
+  );
 
   // isPR — производное значение, пересчитываем по полной объединённой истории (SR-16).
   await recomputeAllPRs();
@@ -102,5 +127,8 @@ export async function mergeRemoteIntoLocal(remote: unknown, deviceId: string): P
     wods: mergedWods,
     oneRepMaxes: mergedOneRms,
     bodyWeights: mergedBody,
+    memberships: mergedMemberships,
+    attendances: mergedAttendances,
+    reminders: mergedReminders,
   };
 }

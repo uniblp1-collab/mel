@@ -61,7 +61,61 @@ export interface Workout extends Syncable {
   track: TrackTag;
   photoId: string | null;
   movements?: WorkoutMovement[]; // состав своего комплекса (необязательно)
+  countsAsTraining?: boolean; // зачётная тренировка (списывает абонемент/уровень), по умолчанию true
+  membershipId?: string | null; // абонемент, с которого списывается
   createdAt: string;
+}
+
+/** Посещение без записи WOD — «отметка факта» (2.3). */
+export interface Attendance extends Syncable {
+  id: string;
+  date: string; // ISO date
+  membershipId: string | null;
+  note: string;
+}
+
+export type MembershipType = 'unlimited' | 'limited';
+
+/** Абонемент (2.4). Остаток/дни считаются, не хранятся. */
+export interface Membership extends Syncable {
+  id: string;
+  type: MembershipType;
+  totalSessions: number; // для limited
+  startDate: string; // ISO date
+  expiryDate: string; // ISO date, редактируется вручную
+  price: number | null;
+  currency: string; // по умолчанию RUB
+  linkedGymId: string | null;
+}
+
+export type ReminderType = 'payment' | 'event' | 'custom';
+
+/** Напоминание/событие (2.6). Доставка — через .ics в календарь телефона. */
+export interface Reminder extends Syncable {
+  id: string;
+  type: ReminderType;
+  title: string;
+  date: string; // ISO date
+  recurrence: string | null; // RRULE, напр. FREQ=MONTHLY
+  amount: number | null;
+  currency: string | null;
+  notifyDaysBefore: number;
+  notes: string;
+  linkedGymId: string | null;
+}
+
+/** Ступень лестницы уровней (2.5). */
+export interface LevelStep {
+  name: string;
+  threshold: number;
+  icon: string;
+}
+
+/** Конфиг уровней — редактируемая лестница + стартовый офсет сверки с залом. */
+export interface LevelConfig {
+  id: string; // всегда 'main'
+  baselineCount: number;
+  ladder: LevelStep[];
 }
 
 export interface Wod extends Syncable {

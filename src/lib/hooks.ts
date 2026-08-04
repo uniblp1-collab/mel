@@ -51,3 +51,23 @@ export function useWorkoutsForWod(wodId: string) {
     [],
   );
 }
+
+export function useMemberships() {
+  return useLiveQuery(() => db.memberships.filter((m) => !m.deleted).toArray(), [], []);
+}
+
+export function useAttendances() {
+  return useLiveQuery(() => db.attendances.filter((a) => !a.deleted).toArray(), [], []);
+}
+
+export function useReminders() {
+  return useLiveQuery(
+    () => db.reminders.filter((r) => !r.deleted).sortBy('date'),
+    [],
+    [],
+  );
+}
+
+export function useLevelConfig() {
+  return useLiveQuery(() => db.levelConfig.get('main'), []);
+}
