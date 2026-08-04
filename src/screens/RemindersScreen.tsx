@@ -5,7 +5,7 @@ import { db } from '../db/db';
 import { notifyDataChanged } from '../store/syncStore';
 import { useReminders } from '../lib/hooks';
 import { formatDate, todayISO } from '../lib/format';
-import { downloadICS } from '../lib/ics';
+import { addToCalendar } from '../lib/ics';
 import { EmptyState } from '../components/EmptyState';
 import { IconChevronLeft, IconPlus, IconClose, IconTrash, IconDownload } from '../components/Icons';
 import type { Reminder, ReminderType } from '../types';
@@ -22,6 +22,12 @@ const RECURRENCE_OPTIONS = [
   { value: 'FREQ=MONTHLY;INTERVAL=3', label: 'Ежеквартально' },
   { value: 'FREQ=YEARLY', label: 'Ежегодно' },
 ];
+
+const TITLE_PLACEHOLDERS: Record<ReminderType, string> = {
+  payment: 'Напр. Оплата абонемента',
+  event: 'Напр. «1000 тонн»',
+  custom: 'Напр. Замер состава тела',
+};
 
 export function RemindersScreen() {
   const navigate = useNavigate();
@@ -90,11 +96,11 @@ export function RemindersScreen() {
                 </button>
               </div>
               <button
-                onClick={() => downloadICS(r)}
+                onClick={() => void addToCalendar(r)}
                 className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-accent py-2.5 text-[13px] font-extrabold text-board"
               >
                 <IconDownload size={16} />
-                В календарь телефона
+                Добавить в календарь
               </button>
             </div>
           ))}
@@ -108,7 +114,7 @@ export function RemindersScreen() {
 
 function ReminderForm({ onClose }: { onClose: () => void }) {
   const [type, setType] = useState<ReminderType>('payment');
-  const [title, setTitle] = useState('Оплата абонемента');
+  const [title, setTitle] = useState(''); // пусто — пример живёт в placeholder
   const [date, setDate] = useState(todayISO());
   const [recurrence, setRecurrence] = useState('FREQ=MONTHLY');
   const [amount, setAmount] = useState('');
@@ -163,9 +169,11 @@ function ReminderForm({ onClose }: { onClose: () => void }) {
         <label className="mb-3 flex flex-col gap-1.5">
           <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">Название</span>
           <input
+            autoFocus
             value={title}
+            placeholder={TITLE_PLACEHOLDERS[type]}
             onChange={(e) => setTitle(e.target.value)}
-            className="w-full rounded-xl bg-board px-3.5 py-2.5 text-[15px] font-semibold text-chalk outline-none"
+            className="w-full rounded-xl bg-board px-3.5 py-2.5 text-[15px] font-semibold text-chalk outline-none placeholder:text-muted"
           />
         </label>
 

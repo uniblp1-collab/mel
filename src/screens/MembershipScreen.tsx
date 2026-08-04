@@ -10,6 +10,7 @@ import { MembershipForm } from '../components/MembershipForm';
 import { LadderEditor } from '../components/LadderEditor';
 import { EmptyState } from '../components/EmptyState';
 import { IconChevronLeft, IconPlus } from '../components/Icons';
+import type { Membership } from '../types';
 
 const SESSION_THRESHOLD = 2;
 const DAY_THRESHOLD = 3;
@@ -50,6 +51,7 @@ export function MembershipScreen() {
   const workouts = useWorkouts();
   const levelConfig = useLevelConfig();
   const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<Membership | null>(null);
   const [ladderOpen, setLadderOpen] = useState(false);
 
   const active = useMemo(() => activeMemberships(memberships ?? [])[0] ?? null, [memberships]);
@@ -69,6 +71,17 @@ export function MembershipScreen() {
     [workouts, attendances],
   );
   const level = useMemo(() => (levelConfig ? levelProgress(levelConfig, countable) : null), [levelConfig, countable]);
+
+  async function deleteMembership(m: Membership) {
+    if (!confirm('Удалить абонемент? Тренировки останутся, но отвяжутся от него.')) return;
+    const now = new Date().toISOString();
+    // Отвязываем логи (membershipId = null), сами записи не удаляем.
+    await db.workouts.where('membershipId').equals(m.id).modify({ membershipId: null, updatedAt: now });
+    await db.attendances.where('membershipId').equals(m.id).modify({ membershipId: null, updatedAt: now });
+    // Мягкое удаление абонемента (для синхронизации).
+    await db.memberships.put({ ...m, deleted: true, updatedAt: now });
+    notifyDataChanged();
+  }
 
   async function markAttendance() {
     await db.attendances.add({
@@ -121,7 +134,9 @@ export function MembershipScreen() {
               </p>
               <p className="mt-0.5 text-[12px] text-muted">
                 до {formatDate(active.expiryDate)}
-                {active.type === 'limited' && stats!.sessionsLeft != null && ` · осталось ${stats!.sessionsLeft}`}
+                {active.type === 'limited' &&
+                  stats!.sessionsLeft != null &&
+                  (stats!.sessionsLeft < 0 ? ' · перебор' : ` · осталось ${stats!.sessionsLeft}`)}
               </p>
             </div>
           </div>
@@ -138,9 +153,23 @@ export function MembershipScreen() {
             </div>
           )}
 
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <button
+              onClick={() => setEditing(active)}
+              className="rounded-xl bg-white/5 py-2.5 text-[13px] font-bold text-chalk"
+            >
+              Изменить
+            </button>
+            <button
+              onClick={() => deleteMembership(active)}
+              className="rounded-xl bg-white/5 py-2.5 text-[13px] font-bold text-danger"
+            >
+              Удалить
+            </button>
+          </div>
           <button
             onClick={() => setFormOpen(true)}
-            className="mt-3 w-full rounded-xl bg-white/5 py-2.5 text-[13px] font-bold text-chalk"
+            className="mt-2 w-full rounded-xl bg-white/5 py-2.5 text-[13px] font-bold text-chalk"
           >
             Продлить / новый абонемент
           </button>
@@ -205,6 +234,7 @@ export function MembershipScreen() {
       </button>
 
       {formOpen && <MembershipForm onClose={() => setFormOpen(false)} />}
+      {editing && <MembershipForm membership={editing} onClose={() => setEditing(null)} />}
       {ladderOpen && levelConfig && <LadderEditor config={levelConfig} onClose={() => setLadderOpen(false)} />}
     </div>
   );

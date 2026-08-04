@@ -12,27 +12,28 @@ function addDaysISO(iso: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-export function MembershipForm({ onClose }: { onClose: () => void }) {
-  const [type, setType] = useState<MembershipType>('limited');
-  const [total, setTotal] = useState('8');
-  const [startDate, setStartDate] = useState(todayISO());
-  const [expiryDate, setExpiryDate] = useState(addDaysISO(todayISO(), 30));
-  const [price, setPrice] = useState('');
+export function MembershipForm({ membership, onClose }: { membership?: Membership; onClose: () => void }) {
+  const editing = Boolean(membership);
+  const [type, setType] = useState<MembershipType>(membership?.type ?? 'limited');
+  const [total, setTotal] = useState(membership ? String(membership.totalSessions) : '8');
+  const [startDate, setStartDate] = useState(membership?.startDate ?? todayISO());
+  const [expiryDate, setExpiryDate] = useState(membership?.expiryDate ?? addDaysISO(todayISO(), 30));
+  const [price, setPrice] = useState(membership?.price != null ? String(membership.price) : '');
 
   async function save() {
     const m: Membership = {
-      id: uuid(),
+      id: membership?.id ?? uuid(),
       type,
       totalSessions: type === 'limited' ? Math.max(1, Number(total) || 0) : 0,
       startDate,
       expiryDate,
       price: price.trim() === '' ? null : Number(price.replace(',', '.')),
-      currency: 'RUB',
-      linkedGymId: null,
+      currency: membership?.currency ?? 'RUB',
+      linkedGymId: membership?.linkedGymId ?? null,
       updatedAt: new Date().toISOString(),
       deleted: false,
     };
-    await db.memberships.add(m);
+    await db.memberships.put(m); // put — создаёт или обновляет по id
     notifyDataChanged();
     onClose();
   }
@@ -44,7 +45,7 @@ export function MembershipForm({ onClose }: { onClose: () => void }) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-[16px] font-bold text-chalk">Новый абонемент</h3>
+          <h3 className="text-[16px] font-bold text-chalk">{editing ? 'Изменить абонемент' : 'Новый абонемент'}</h3>
           <button onClick={onClose} className="text-muted" aria-label="Закрыть">
             <IconClose size={20} />
           </button>
@@ -118,7 +119,7 @@ export function MembershipForm({ onClose }: { onClose: () => void }) {
         </label>
 
         <button onClick={save} className="mt-5 w-full rounded-2xl bg-accent py-3.5 text-[15px] font-extrabold text-board">
-          Сохранить абонемент
+          {editing ? 'Сохранить изменения' : 'Сохранить абонемент'}
         </button>
       </div>
     </div>
