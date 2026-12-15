@@ -1,118 +1,27 @@
 import { useState } from 'react';
 import { useSyncStore } from '../store/syncStore';
-import { isSyncConfigured } from '../lib/sync/config';
 import { IconCloudCheck, IconSyncSpin } from './Icons';
-
-function relativeTime(iso: string | null): string {
-  if (!iso) return 'ещё не синхронизировано';
-  const diffMin = Math.round((Date.now() - Date.parse(iso)) / 60000);
-  if (diffMin < 1) return 'только что';
-  if (diffMin < 60) return `${diffMin} мин назад`;
-  const h = Math.round(diffMin / 60);
-  if (h < 24) return `${h} ч назад`;
-  return `${Math.round(h / 24)} дн назад`;
-}
-
-export function SyncSection() {
-  const { status, lastSyncedAt, errorText, expiringSoon, beginConnect, disconnect, syncNow } = useSyncStore();
-  const [showExplain, setShowExplain] = useState(false);
-
-  const connected = status !== 'disconnected' && status !== 'error';
-
-  return (
-    <div className="mb-6">
-      <h2 className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-muted">Синхронизация</h2>
-
-      {status === 'error' && errorText && <p className="mb-2 text-danger text-sm">{errorText}</p>}
-      {!connected && !showExplain && (
-        <div className="rounded-xl bg-surface p-4">
-          <p className="text-[13px] leading-relaxed text-muted">
-            Резервная копия журнала на вашем Google Drive и доступ с других устройств. Без неё записи живут только в
-            этом браузере.
-          </p>
-          <button
-            onClick={() => setShowExplain(true)}
-            className="mt-3 w-full rounded-xl bg-accent py-3 text-[14px] font-extrabold text-board"
-          >
-            Подключить Google Drive
-          </button>
-        </div>
-      )}
-
-      {!connected && showExplain && (
-        <div className="rounded-xl bg-surface p-4">
-          <p className="text-[13px] font-semibold text-chalk">Что получит приложение</p>
-          <ul className="mt-2 flex flex-col gap-1.5 text-[13px] leading-relaxed text-muted">
-            <li>• Доступ только к файлам, созданным или открытым этим приложением</li>
-            <li>• Внутри — один файл журнала 45rep-backup.json</li>
-            <li>• Журнал, настройки и уровни сохраняются; фото не входят в копию</li>
-          </ul>
-          {!isSyncConfigured() && (
-            <p className="mt-3 rounded-lg bg-danger/10 p-2 text-[12px] text-danger">
-              В этой сборке не задан Google OAuth Client ID. Подключение недоступно — см. docs/user-guide.md.
-            </p>
-          )}
-          <button
-            onClick={beginConnect}
-            disabled={!isSyncConfigured()}
-            className="mt-3 w-full rounded-xl bg-accent py-3 text-[14px] font-extrabold text-board disabled:opacity-50"
-          >
-            Продолжить в Google
-          </button>
-          <button onClick={() => setShowExplain(false)} className="mt-2 w-full py-2 text-[13px] font-semibold text-muted">
-            Отмена
-          </button>
-        </div>
-      )}
-
-      {connected && (
-        <div className="rounded-xl bg-surface p-4">
-          <div className="flex items-center gap-2">
-            {status === 'syncing' && <IconSyncSpin size={18} className="animate-spin text-muted" />}
-            
-            {(status === 'synced' || status === 'dirty') && <IconCloudCheck size={18} className="text-accent" />}
-            <span className="text-[14px] font-semibold text-chalk">
-              {status === 'syncing'
-                ? 'Синхронизация…'
-                : status === 'dirty'
-                    ? 'Есть несохранённые изменения'
-                    : 'Синхронизировано'}
-            </span>
-          </div>
-
-          <p className="mt-1.5 text-[12px] text-muted">Обновлено {relativeTime(lastSyncedAt)}</p>
-
-          {expiringSoon && (
-            <p className="mt-2 rounded-lg bg-accent/10 p-2 text-[12px] text-accent">
-              Доступ к Диску скоро истечёт — переподключитесь, чтобы синхронизация не прервалась.
-            </p>
-          )}
-
-          <div className="mt-3 flex gap-2">
-            <button
-              onClick={() => void syncNow()}
-              className="flex-1 rounded-xl bg-accent py-2.5 text-[13px] font-extrabold text-board"
-            >
-              Синхронизировать
-            </button>
-            <button
-              onClick={() => void disconnect()}
-              className="flex-1 rounded-xl bg-white/5 py-2.5 text-[13px] font-bold text-chalk"
-            >
-              Отключить
-            </button>
-          </div>
-
-          <a
-            href="https://myaccount.google.com/connections"
-            target="_blank"
-            rel="noreferrer"
-            className="mt-3 block text-center text-[12px] text-muted underline underline-offset-2"
-          >
-            Управление доступом в Google
-          </a>
-        </div>
-      )}
-    </div>
-  );
+export function SyncSection(){
+ const {status,key,versions,lastSyncedAt,errorText,beginConnect,connectExisting,disconnect,syncNow,refresh,restore}=useSyncStore();
+ const [input,setInput]=useState('');const [showKey,setShowKey]=useState(false);const [notice,setNotice]=useState('');const [working,setWorking]=useState(false);
+ const busy=working||status==='syncing';
+ async function run(fn:()=>Promise<void>){setWorking(true);setNotice('');try{await fn();}catch(e){setNotice(e instanceof Error?e.message:'Ошибка');}finally{setWorking(false);}}
+ const primary='w-full rounded-xl bg-accent py-3 text-[14px] font-extrabold text-board disabled:opacity-50';
+ const secondary='w-full rounded-xl border border-white/15 py-3 text-[13px] font-bold text-chalk disabled:opacity-50';
+ return <section className="mb-6">
+ <h2 className="mb-2 text-[12px] font-bold uppercase tracking-wide text-muted">Резервирование · Cloudflare</h2>
+ <div className="flex flex-col gap-3 rounded-2xl bg-surface p-4">
+ <div className="flex items-center gap-2">{status==='syncing'?<IconSyncSpin size={20} className="animate-spin text-muted"/>:<IconCloudCheck size={20} className="text-accent"/>}<strong className="text-chalk">{!key?'Облачные копии':status==='synced'?'Копия сохранена':status==='syncing'?'Обработка…':status==='error'?'Ошибка резервирования':'Резервирование подключено'}</strong></div>
+ <p className="text-[13px] text-muted">Журнал и настройки сохраняются в Cloudflare. До 30 последних версий. Фото остаются на устройстве. Ключ восстановления даёт полный доступ к копиям — сохраните его в надёжном месте.</p>
+ {errorText&&<p className="text-[13px] text-danger">{errorText}</p>}{notice&&<p role="status" className="text-[13px] text-muted">{notice}</p>}
+ {!key?<><button disabled={busy} className={primary} onClick={()=>void run(beginConnect)}>Создать облачное хранилище</button><label className="text-[12px] font-bold text-muted">Уже есть ключ восстановления<input className="mt-2 w-full rounded-xl bg-board p-3 text-[16px] text-chalk" type="password" autoComplete="off" value={input} onChange={e=>setInput(e.target.value)} placeholder="64 символа"/></label><button disabled={busy||!input.trim()} className={secondary} onClick={()=>void run(async()=>{await connectExisting(input);setInput('');})}>Подключить существующие копии</button></>:<>
+ <p className="text-[12px] text-muted">{lastSyncedAt?'Последняя копия: '+new Date(lastSyncedAt).toLocaleString('ru-RU'):'Копий пока нет'}</p>
+ <button disabled={busy} className={primary} onClick={()=>void run(()=>syncNow())}>Создать копию сейчас</button>
+ <button className={secondary} onClick={()=>setShowKey(!showKey)}>{showKey?'Скрыть ключ':'Показать ключ восстановления'}</button>
+ {showKey&&<><code className="break-all rounded-lg bg-board p-3 text-[13px] text-chalk">{key}</code><button className={secondary} onClick={()=>void run(async()=>{await navigator.clipboard.writeText(key);setNotice('Ключ скопирован');})}>Скопировать ключ</button></>}
+ <div className="flex items-center justify-between"><strong className="text-[13px] text-chalk">История копий</strong><button disabled={busy} className="text-[12px] text-muted" onClick={()=>void run(refresh)}>Обновить</button></div>
+ {versions.map(v=><div key={v.version} className="flex items-center justify-between gap-2 border-t border-white/10 py-2"><div className="text-[13px] text-chalk">№ {v.version}<p className="text-[11px] text-muted">{new Date(v.created_at).toLocaleString('ru-RU')}</p></div><button disabled={busy} className="rounded-lg bg-board px-3 py-2 text-[12px] font-bold text-chalk" onClick={()=>{if(confirm('Заменить текущие данные выбранной копией? Перед восстановлением будет скачан локальный JSON. Фото не восстанавливаются.'))void run(async()=>{await restore(v.version);setNotice('Данные восстановлены');});}}>Восстановить</button></div>)}
+ <button disabled={busy} className={secondary} onClick={()=>{if(confirm('Отключить резервирование на этом устройстве? Копии останутся в облаке. Убедитесь, что ключ сохранён.'))void run(disconnect);}}>Отключить</button>
+ </>}
+ </div></section>;
 }
