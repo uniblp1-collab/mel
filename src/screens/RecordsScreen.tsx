@@ -67,7 +67,7 @@ export function RecordsScreen() {
           {prList.map(({ key, name, best }) => (
             <button
               key={key}
-              onClick={() => best.wodId && navigate(`/wod/${best.wodId}`)}
+              onClick={() => navigate(best.wodId && wodMap.has(best.wodId) ? `/wod/${best.wodId}` : `/entry/${best.id}`)}
               className="flex items-center justify-between rounded-xl bg-surface px-4 py-3 text-left"
             >
               <div className="min-w-0">

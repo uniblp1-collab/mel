@@ -78,7 +78,7 @@ export function CalendarScreen() {
       <h1 className="mb-4 text-[22px] font-extrabold text-chalk">Календарь</h1>
 
       <div className="mb-3 flex items-center justify-between">
-        <button
+        <button aria-label="Предыдущий месяц"
           onClick={() =>
             setCursor((c) => (c.month === 0 ? { year: c.year - 1, month: 11 } : { year: c.year, month: c.month - 1 }))
           }
@@ -87,7 +87,7 @@ export function CalendarScreen() {
           <IconChevronLeft size={20} />
         </button>
         <h2 className="text-[15px] font-bold capitalize text-chalk">{monthLabel(cursor.year, cursor.month)}</h2>
-        <button
+        <button aria-label="Следующий месяц"
           onClick={() =>
             setCursor((c) => (c.month === 11 ? { year: c.year + 1, month: 0 } : { year: c.year, month: c.month + 1 }))
           }

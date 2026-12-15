@@ -34,10 +34,10 @@ export async function initDatabase(): Promise<void> {
 
   const level = await db.levelConfig.get('main');
   if (!level) {
-    // Стартовые данные из ТЗ: текущий уровень Черепаха, currentCount 97, next — Тимон (100).
+    // Новые профили стартуют с нуля; существующая конфигурация не изменяется.
     const defaultLevel: LevelConfig = {
       id: 'main',
-      baselineCount: 97,
+      baselineCount: 0,
       ladder: [
         { name: 'Черепаха', threshold: 0, icon: '🐢' },
         { name: 'Тимон', threshold: 100, icon: '🦫' },

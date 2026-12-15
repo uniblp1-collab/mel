@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { useWods, useWorkouts } from '../lib/hooks';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db } from '../db/db';
 import { EmptyState } from '../components/EmptyState';
 import { IconChevronLeft, IconChevronRight } from '../components/Icons';
 
@@ -8,8 +9,9 @@ function monthLabel(year: number, month: number): string {
 }
 
 export function StatsScreen() {
-  const workouts = useWorkouts();
-  const wods = useWods();
+  const data = useLiveQuery(async () => db.transaction('r', [db.workouts, db.wods], async () => ({workouts: await db.workouts.filter(w => !w.deleted).toArray(), wods: await db.wods.filter(w => !w.deleted).toArray()})), []);
+  const workouts = data?.workouts;
+  const wods = data?.wods;
   const wodMap = useMemo(() => new Map((wods ?? []).map((w) => [w.id, w])), [wods]);
 
   const now = new Date();
@@ -56,17 +58,19 @@ export function StatsScreen() {
     return set;
   }, [monthWorkouts]);
 
+  if (!data) return <div role="status" className="px-4 py-10 text-center text-muted">Загрузка аналитики…</div>;
+
   return (
     <div className="px-4 pb-8 pt-2">
       <div className="mb-4 flex items-center justify-between">
-        <button
+        <button aria-label="Предыдущий месяц"
           onClick={() => setCursor((c) => (c.month === 0 ? { year: c.year - 1, month: 11 } : { year: c.year, month: c.month - 1 }))}
           className="p-1.5 text-muted"
         >
           <IconChevronLeft size={20} />
         </button>
         <h2 className="text-[15px] font-bold capitalize text-chalk">{monthLabel(cursor.year, cursor.month)}</h2>
-        <button
+        <button aria-label="Следующий месяц"
           onClick={() => setCursor((c) => (c.month === 11 ? { year: c.year + 1, month: 0 } : { year: c.year, month: c.month + 1 }))}
           className="p-1.5 text-muted"
         >
