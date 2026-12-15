@@ -153,6 +153,8 @@ export interface BodyWeight extends Syncable {
 
 /** Токен доступа Яндекс.Диска — хранится только в IndexedDB (SR-21). */
 export interface AuthToken {
+  restorePending?: boolean;
+  backupDigest?: string;
   id: string; // всегда 'token'
   accessToken: string;
   expiresAt: string; // ISO datetime

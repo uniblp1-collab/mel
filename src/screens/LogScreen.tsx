@@ -23,73 +23,116 @@ const TRACK_OPTIONS: { value: TrackTag; label: string }[] = [
 ];
 
 export function LogScreen() {
-  const {id} = useParams();
+  const { id } = useParams();
   const location = useLocation();
   return <DraftGate key={location.key} draftId={id ?? 'new'} />;
 }
 
 // The page can reload before IndexedDB commits the last keystroke.
 // Only the uncommitted text lives in this tab. Files stay in IndexedDB.
-function pendingKey(id:string) { return '45rep-draft-pending:'+id; }
-function pendingText(id:string) {
-  try { return sessionStorage.getItem(pendingKey(id)); } catch { return null; }
+function pendingKey(id: string) {
+  return '45rep-draft-pending:' + id;
 }
-function forgetPending(id:string) {
-  try { sessionStorage.removeItem(pendingKey(id)); } catch { /* storage disabled */ }
+function pendingText(id: string) {
+  try {
+    return sessionStorage.getItem(pendingKey(id));
+  } catch {
+    return null;
+  }
+}
+function forgetPending(id: string) {
+  try {
+    sessionStorage.removeItem(pendingKey(id));
+  } catch {
+    /* storage disabled */
+  }
 }
 
-function DraftGate({draftId}: {draftId:string}) {
-  const [draft,setDraft] = useState<LogDraft | null>();
-  const [resume,setResume] = useState(false);
-  const [error,setError] = useState('');
+function DraftGate({ draftId }: { draftId: string }) {
+  const [draft, setDraft] = useState<LogDraft | null>();
+  const [resume, setResume] = useState(false);
+  const [error, setError] = useState('');
   const navigate = useNavigate();
-  useEffect(()=>{
-    let cancelled=false;
-    void db.drafts.get(draftId).then(value=>{
-      if(cancelled) return;
-      const pending=pendingText(draftId);
-      if(pending) {
-        try {
-          const latest = JSON.parse(pending);
-          if(latest.id===draftId) {
-            setDraft({...latest,photoFile:latest.hasPhoto ? value?.photoFile ?? null : null});
-            return;
+  useEffect(() => {
+    let cancelled = false;
+    void db.drafts
+      .get(draftId)
+      .then((value) => {
+        if (cancelled) return;
+        const pending = pendingText(draftId);
+        if (pending) {
+          try {
+            const latest = JSON.parse(pending);
+            if (latest.id === draftId) {
+              setDraft({ ...latest, photoFile: latest.hasPhoto ? (value?.photoFile ?? null) : null });
+              return;
+            }
+          } catch {
+            /* fall back to the last committed version */
           }
-        } catch { /* fall back to the last committed version */ }
-      }
-      setDraft(value ?? null);
-    }).catch(()=>setError('Не удалось открыть черновик. Перезагрузите страницу.'));
-    return ()=>{cancelled=true;};
-  },[draftId]);
-  if(error) return <p role="alert" className="p-6">{error}</p>;
-  if(draft===undefined) return <p className="p-6">Загрузка…</p>;
-  if(draft && !resume) return (
-    <section className="flex flex-col gap-4 px-5 pt-[calc(env(safe-area-inset-top)+32px)]">
-      <h1 className="text-2xl font-bold">Незавершённая запись</h1>
-      <p className="break-words text-muted">{draft.date} · {draft.selectedWod?.name || draft.customName || draft.format}</p>
-      <button className="rounded-xl bg-accent p-4 font-bold text-board" onClick={()=>setResume(true)}>Продолжить запись</button>
-      <button className="rounded-xl bg-surface p-4" onClick={()=>navigate('/')}>Оставить на потом</button>
-      <button className="p-3 text-danger" onClick={()=>{
-        if(confirm('Удалить черновик вместе с несохранённым фото?')) {
-          void db.drafts.delete(draftId).then(()=>{forgetPending(draftId); setDraft(null);}).catch(()=>setError('Не удалось удалить черновик'));
         }
-      }}>Удалить черновик</button>
-    </section>
-  );
-  return <LogForm draft={draft} draftId={draftId}/>;
+        setDraft(value ?? null);
+      })
+      .catch(() => setError('Не удалось открыть черновик. Перезагрузите страницу.'));
+    return () => {
+      cancelled = true;
+    };
+  }, [draftId]);
+  if (error)
+    return (
+      <p role="alert" className="p-6">
+        {error}
+      </p>
+    );
+  if (draft === undefined) return <p className="p-6">Загрузка…</p>;
+  if (draft && !resume)
+    return (
+      <section className="flex flex-col gap-4 px-5 pt-[calc(env(safe-area-inset-top)+32px)]">
+        <h1 className="text-2xl font-bold">Незавершённая запись</h1>
+        <p className="break-words text-muted">
+          {draft.date} · {draft.selectedWod?.name || draft.customName || draft.format}
+        </p>
+        <button className="rounded-xl bg-accent p-4 font-bold text-board" onClick={() => setResume(true)}>
+          Продолжить запись
+        </button>
+        <button className="rounded-xl bg-surface p-4" onClick={() => navigate('/')}>
+          Оставить на потом
+        </button>
+        <button
+          className="p-3 text-danger"
+          onClick={() => {
+            if (confirm('Удалить черновик вместе с несохранённым фото?')) {
+              void db.drafts
+                .delete(draftId)
+                .then(() => {
+                  forgetPending(draftId);
+                  setDraft(null);
+                })
+                .catch(() => setError('Не удалось удалить черновик'));
+            }
+          }}
+        >
+          Удалить черновик
+        </button>
+      </section>
+    );
+  return <LogForm draft={draft} draftId={draftId} />;
 }
 
-function LogForm({draft,draftId}:{draft:LogDraft|null; draftId:string}) {
+function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }) {
   const navigate = useNavigate();
   const { id } = useParams();
   const isEdit = Boolean(id);
-  const [params]=useSearchParams();
-  const repeat=params.get('repeat');
-  const pickedDate=params.get('date');
-  const initialWod=params.get('wod');
-  const timerFormat=params.get('timerFormat');
-  const timerSeconds=Number(params.get('timerSeconds'));
-  const fromTimer=['ForTime','AMRAP','EMOM','Other'].includes(timerFormat??'')&&Number.isFinite(timerSeconds)&&timerSeconds>=0;
+  const [params] = useSearchParams();
+  const repeat = params.get('repeat');
+  const pickedDate = params.get('date');
+  const initialWod = params.get('wod');
+  const timerFormat = params.get('timerFormat');
+  const timerSeconds = Number(params.get('timerSeconds'));
+  const fromTimer =
+    ['ForTime', 'AMRAP', 'EMOM', 'Other'].includes(timerFormat ?? '') &&
+    Number.isFinite(timerSeconds) &&
+    timerSeconds >= 0;
   const wods = useWods();
   const memberships = useMemberships();
   const active = activeMemberships(memberships ?? [])[0] ?? null;
@@ -97,35 +140,72 @@ function LogForm({draft,draftId}:{draft:LogDraft|null; draftId:string}) {
   const [pickerOpen, setPickerOpen] = useState(!draft && !isEdit && !repeat && !fromTimer && !initialWod);
   const [movementPickerOpen, setMovementPickerOpen] = useState(false);
   const [selectedWod, setSelectedWod] = useState<Wod | null>(draft ? draft.selectedWod : null);
-  const [customName, setCustomName] = useState<string | null>(draft ? draft.customName : fromTimer?(params.get('timerMode')==='fortime'?'For Time':params.get('timerMode')==='tabata'?'Tabata':timerFormat??'Таймер'):null);
+  const [customName, setCustomName] = useState<string | null>(
+    draft
+      ? draft.customName
+      : fromTimer
+        ? params.get('timerMode') === 'fortime'
+          ? 'For Time'
+          : params.get('timerMode') === 'tabata'
+            ? 'Tabata'
+            : (timerFormat ?? 'Таймер')
+        : null,
+  );
   const [movements, setMovements] = useState<WorkoutMovement[]>(draft ? draft.movements : []);
-  const [format, setFormat] = useState<WodFormat>(draft ? draft.format : fromTimer?timerFormat as WodFormat:'ForTime');
-  const [date, setDate] = useState(draft ? draft.date : pickedDate && /^\d{4}-\d{2}-\d{2}$/.test(pickedDate)?pickedDate:todayISO());
-  const [result, setResult] = useState<Result>(draft ? draft.result : fromTimer?(timerFormat==='EMOM'?{emomMinutes:Math.floor(timerSeconds/60)}:timerFormat==='AMRAP'?{}:{timeSeconds:timerSeconds}):{});
+  const [format, setFormat] = useState<WodFormat>(
+    draft ? draft.format : fromTimer ? (timerFormat as WodFormat) : 'ForTime',
+  );
+  const [date, setDate] = useState(
+    draft ? draft.date : pickedDate && /^\d{4}-\d{2}-\d{2}$/.test(pickedDate) ? pickedDate : todayISO(),
+  );
+  const [result, setResult] = useState<Result>(
+    draft
+      ? draft.result
+      : fromTimer
+        ? timerFormat === 'EMOM'
+          ? { emomMinutes: Math.floor(timerSeconds / 60) }
+          : timerFormat === 'AMRAP'
+            ? {}
+            : { timeSeconds: timerSeconds }
+        : {},
+  );
   const [scaling, setScaling] = useState<Scaling>(draft ? draft.scaling : 'rx');
   const [rpe, setRpe] = useState<number | null>(draft ? draft.rpe : null);
-  const [notes, setNotes] = useState(draft ? draft.notes : fromTimer?'Время таймера: '+Math.floor(timerSeconds/60)+':'+String(timerSeconds%60).padStart(2,'0')+(params.get('plan')?' · План '+params.get('plan'):''):'');
+  const [notes, setNotes] = useState(
+    draft
+      ? draft.notes
+      : fromTimer
+        ? 'Время таймера: ' +
+          Math.floor(timerSeconds / 60) +
+          ':' +
+          String(timerSeconds % 60).padStart(2, '0') +
+          (params.get('plan') ? ' · План ' + params.get('plan') : '')
+        : '',
+  );
   const [track, setTrack] = useState<TrackTag>(draft ? draft.track : 'metcon');
   const [photoFile, setPhotoFile] = useState<File | null>(draft ? draft.photoFile : null);
   const [existingPhotoId, setExistingPhotoId] = useState<string | null>(draft ? draft.existingPhotoId : null);
   const [existingPhotoUrl, setExistingPhotoUrl] = useState<string | null>(null);
   const [countsAsTraining, setCountsAsTraining] = useState(draft ? draft.countsAsTraining : true);
-  const [existingMembershipId, setExistingMembershipId] = useState<string | null>(draft ? draft.existingMembershipId : null);
-  const [formError,setFormError]=useState('');
+  const [existingMembershipId, setExistingMembershipId] = useState<string | null>(
+    draft ? draft.existingMembershipId : null,
+  );
+  const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(!isEdit || !!draft);
-  const [draftStatus,setDraftStatus] = useState('');
-  const [storageError,setStorageError] = useState('');
+  const [draftStatus, setDraftStatus] = useState('');
+  const [storageError, setStorageError] = useState('');
   const changed = useRef(false);
   const finished = useRef(false);
 
   const resultType = useMemo(() => resultTypeForFormat(format), [format]);
 
   useEffect(() => {
-    if(draft) {
-      if(draft.existingPhotoId) void db.photos.get(draft.existingPhotoId).then(photo=>{
-        if(photo) setExistingPhotoUrl(URL.createObjectURL(photo.blob));
-      });
+    if (draft) {
+      if (draft.existingPhotoId)
+        void db.photos.get(draft.existingPhotoId).then((photo) => {
+          if (photo) setExistingPhotoUrl(URL.createObjectURL(photo.blob));
+        });
       return;
     }
     if (!isEdit || !id) return;
@@ -154,46 +234,137 @@ function LogForm({draft,draftId}:{draft:LogDraft|null; draftId:string}) {
       }
       setLoaded(true);
     })();
-  }, [draft,id, isEdit]);
+  }, [draft, id, isEdit]);
 
-  useEffect(()=>{
-    if(draft||isEdit||!repeat)return;
-    let cancelled=false;
-    void (async()=>{const w=await db.workouts.get(repeat);if(cancelled)return;if(!w||w.deleted){setPickerOpen(true);setLoaded(true);return;}const wod=w.wodId?await db.wods.get(w.wodId):null;if(cancelled)return;setSelectedWod(wod??null);setCustomName(w.customName??(wod?null:'Комплекс'));setMovements(w.movements??[]);setFormat(w.format);setScaling(w.scaling);setTrack(w.track);setResult({});setLoaded(true);})();
-    return()=>{cancelled=true};
-  },[draft,isEdit,repeat]);
-  useEffect(()=>{if(draft||!initialWod||isEdit)return;let cancelled=false;void db.wods.get(initialWod).then(w=>{if(cancelled)return;if(w&&!w.deleted){setSelectedWod(w);setFormat(w.format);setPickerOpen(false);}else setPickerOpen(true);});return()=>{cancelled=true};},[draft,initialWod,isEdit]);
-  useEffect(()=>{
-    if(!loaded || finished.current) return;
-    // Editing an existing record must not create a draft on an untouched form.
-    if(isEdit && !draft && !changed.current) return;
-    if(!isEdit && customName===null && !selectedWod) return;
-    const value = {id:draftId,selectedWod,customName,movements,format,date,result,scaling,
-      rpe,notes,track,photoFile,existingPhotoId,countsAsTraining,existingMembershipId};
-    const pending = JSON.stringify({...value,photoFile:null,hasPhoto:!!photoFile,revision:crypto.randomUUID()});
-    try { sessionStorage.setItem(pendingKey(draftId),pending); } catch { /* IndexedDB is primary */ }
-    setDraftStatus('Сохраняем черновик…');
-    let current=true;
-    void db.drafts.put(value).then(()=>{
-      if(pendingText(draftId)===pending) forgetPending(draftId);
-      if(!current) return;
-      setStorageError('');
-      setDraftStatus('Черновик сохранён');
-    }).catch(()=>{
-      if(!current) return;
-      setDraftStatus('');
-      setStorageError('Черновик не сохранён. Проверьте свободное место перед выходом.');
+  useEffect(() => {
+    if (draft || isEdit || !repeat) return;
+    let cancelled = false;
+    void (async () => {
+      const w = await db.workouts.get(repeat);
+      if (cancelled) return;
+      if (!w || w.deleted) {
+        setPickerOpen(true);
+        setLoaded(true);
+        return;
+      }
+      const wod = w.wodId ? await db.wods.get(w.wodId) : null;
+      if (cancelled) return;
+      setSelectedWod(wod ?? null);
+      setCustomName(w.customName ?? (wod ? null : 'Комплекс'));
+      setMovements(w.movements ?? []);
+      setFormat(w.format);
+      setScaling(w.scaling);
+      setTrack(w.track);
+      setResult({});
+      setLoaded(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [draft, isEdit, repeat]);
+  useEffect(() => {
+    if (draft || !initialWod || isEdit) return;
+    let cancelled = false;
+    void db.wods.get(initialWod).then((w) => {
+      if (cancelled) return;
+      if (w && !w.deleted) {
+        setSelectedWod(w);
+        setFormat(w.format);
+        setPickerOpen(false);
+      } else setPickerOpen(true);
     });
-    return ()=>{current=false;};
-  },[loaded,draft,draftId,isEdit,selectedWod,customName,movements,format,date,result,scaling,
-    rpe,notes,track,photoFile,existingPhotoId,countsAsTraining,existingMembershipId]);
+    return () => {
+      cancelled = true;
+    };
+  }, [draft, initialWod, isEdit]);
+  useEffect(() => {
+    if (!loaded || finished.current) return;
+    // Editing an existing record must not create a draft on an untouched form.
+    if (isEdit && !draft && !changed.current) return;
+    if (!isEdit && customName === null && !selectedWod) return;
+    const value = {
+      id: draftId,
+      selectedWod,
+      customName,
+      movements,
+      format,
+      date,
+      result,
+      scaling,
+      rpe,
+      notes,
+      track,
+      photoFile,
+      existingPhotoId,
+      countsAsTraining,
+      existingMembershipId,
+    };
+    const pending = JSON.stringify({
+      ...value,
+      photoFile: null,
+      hasPhoto: !!photoFile,
+      revision: crypto.randomUUID(),
+    });
+    try {
+      sessionStorage.setItem(pendingKey(draftId), pending);
+    } catch {
+      /* IndexedDB is primary */
+    }
+    setDraftStatus('Сохраняем черновик…');
+    let current = true;
+    void db.drafts
+      .put(value)
+      .then(() => {
+        if (pendingText(draftId) === pending) forgetPending(draftId);
+        if (!current) return;
+        setStorageError('');
+        setDraftStatus('Черновик сохранён');
+      })
+      .catch(() => {
+        if (!current) return;
+        setDraftStatus('');
+        setStorageError('Черновик не сохранён. Проверьте свободное место перед выходом.');
+      });
+    return () => {
+      current = false;
+    };
+  }, [
+    loaded,
+    draft,
+    draftId,
+    isEdit,
+    selectedWod,
+    customName,
+    movements,
+    format,
+    date,
+    result,
+    scaling,
+    rpe,
+    notes,
+    track,
+    photoFile,
+    existingPhotoId,
+    countsAsTraining,
+    existingMembershipId,
+  ]);
 
-  useEffect(()=>()=>{if(existingPhotoUrl) URL.revokeObjectURL(existingPhotoUrl);},[existingPhotoUrl]);
-  const preview = useMemo(()=>photoFile ? URL.createObjectURL(photoFile) : null,[photoFile]);
-  useEffect(()=>()=>{if(preview) URL.revokeObjectURL(preview);},[preview]);
-  function closeForm(){
-    if(storageError && !confirm('Черновик не сохранён. Выйти?')) return;
-    if(window.history.state?.idx>0) navigate(-1);
+  useEffect(
+    () => () => {
+      if (existingPhotoUrl) URL.revokeObjectURL(existingPhotoUrl);
+    },
+    [existingPhotoUrl],
+  );
+  const preview = useMemo(() => (photoFile ? URL.createObjectURL(photoFile) : null), [photoFile]);
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview);
+    },
+    [preview],
+  );
+  function closeForm() {
+    if (storageError && !confirm('Черновик не сохранён. Выйти?')) return;
+    if (window.history.state?.idx > 0) navigate(-1);
     else navigate('/');
   }
   function handlePick(wod: Wod) {
@@ -248,11 +419,14 @@ function LogForm({draft,draftId}:{draft:LogDraft|null; draftId:string}) {
       return;
     }
     setFormError('');
-    if(Object.values(result).some(v=>v!=null&&(!Number.isFinite(v)||v<0))){setFormError('Проверьте числовые значения результата.');return;}
+    if (Object.values(result).some((v) => v != null && (!Number.isFinite(v) || v < 0))) {
+      setFormError('Проверьте числовые значения результата.');
+      return;
+    }
     setSaving(true);
     try {
       const blob = photoFile ? await compressImage(photoFile) : null;
-      const saved = await db.transaction('rw', [db.workouts,db.photos,db.drafts], async ()=>{
+      const saved = await db.transaction('rw', [db.workouts, db.photos, db.drafts], async () => {
         let photoId = existingPhotoId;
         if (blob) {
           photoId = existingPhotoId ?? crypto.randomUUID();
@@ -279,7 +453,7 @@ function LogForm({draft,draftId}:{draft:LogDraft|null; draftId:string}) {
         return saved;
       });
       forgetPending(draftId);
-      finished.current=true;
+      finished.current = true;
       notifyDataChanged();
       navigate(!isEdit && saved.isPR ? `/pr-celebration/${saved.id}` : '/', { replace: true });
     } catch {
@@ -293,7 +467,6 @@ function LogForm({draft,draftId}:{draft:LogDraft|null; draftId:string}) {
     if (!id) return;
     if (!confirm('Удалить эту запись? Это действие нельзя отменить.')) return;
     await deleteWorkout(id);
-    await db.drafts.delete(draftId);
     forgetPending(draftId);
     navigate('/history', { replace: true });
   }
@@ -315,7 +488,11 @@ function LogForm({draft,draftId}:{draft:LogDraft|null; draftId:string}) {
 
   if (movementPickerOpen) {
     return (
-      <MovementPicker already={movements} onConfirm={addMovements} onClose={() => setMovementPickerOpen(false)} />
+      <MovementPicker
+        already={movements}
+        onConfirm={addMovements}
+        onClose={() => setMovementPickerOpen(false)}
+      />
     );
   }
 
@@ -326,9 +503,21 @@ function LogForm({draft,draftId}:{draft:LogDraft|null; draftId:string}) {
   const title = selectedWod?.name ?? customName ?? 'Комплекс';
 
   return (
-    <div onChangeCapture={()=>{changed.current=true;}} onClickCapture={()=>{changed.current=true;}} className="px-4 pb-28 pt-[calc(env(safe-area-inset-top)+14px)]">
+    <div
+      onChangeCapture={() => {
+        changed.current = true;
+      }}
+      onClickCapture={() => {
+        changed.current = true;
+      }}
+      className="px-4 pb-28 pt-[calc(env(safe-area-inset-top)+14px)]"
+    >
       {draftStatus && <p className="mb-2 text-xs text-muted">{draftStatus}</p>}
-      {storageError && <p role="alert" className="text-danger">{storageError}</p>}
+      {storageError && (
+        <p role="alert" className="text-danger">
+          {storageError}
+        </p>
+      )}
       <div className="mb-5 flex items-start justify-between gap-3">
         <button onClick={() => setPickerOpen(true)} className="min-w-0 text-left">
           <div className="flex items-center gap-1.5">
@@ -345,7 +534,9 @@ function LogForm({draft,draftId}:{draft:LogDraft|null; draftId:string}) {
               </span>
             )}
           </div>
-          {selectedWod && <p className="mt-0.5 line-clamp-2 text-[12px] text-muted">{selectedWod.description}</p>}
+          {selectedWod && (
+            <p className="mt-0.5 line-clamp-2 text-[12px] text-muted">{selectedWod.description}</p>
+          )}
           <span className="mt-1 inline-block text-[12px] font-semibold text-muted underline underline-offset-2">
             Изменить
           </span>
@@ -385,16 +576,21 @@ function LogForm({draft,draftId}:{draft:LogDraft|null; draftId:string}) {
         {!selectedWod && (
           <div className="flex flex-col gap-2">
             <label className="flex flex-col gap-1.5">
-              <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">Название комплекса</span>
+              <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">
+                Название комплекса
+              </span>
               <input
-                data-workout-name value={customName ?? ''}
+                data-workout-name
+                value={customName ?? ''}
                 onChange={(e) => setCustomName(e.target.value)}
                 placeholder={movements.length ? 'необязательно — соберём из движений' : 'напр. Свой меткон'}
                 className="w-full min-w-0 rounded-xl bg-surface px-3.5 py-3 text-[15px] font-semibold text-chalk outline-none placeholder:text-muted"
               />
             </label>
 
-            <span className="mt-1 text-[12px] font-semibold uppercase tracking-wide text-muted">Состав комплекса</span>
+            <span className="mt-1 text-[12px] font-semibold uppercase tracking-wide text-muted">
+              Состав комплекса
+            </span>
             {movements.map((m, i) => (
               <div key={m.movementId} className="flex items-center gap-2 rounded-xl bg-surface px-3 py-2.5">
                 <div className="flex min-w-0 flex-1 flex-col">
@@ -426,7 +622,8 @@ function LogForm({draft,draftId}:{draft:LogDraft|null; draftId:string}) {
                       value={m.weightKg ?? ''}
                       onChange={(e) =>
                         updateMovement(i, {
-                          weightKg: e.target.value === '' ? undefined : Number(e.target.value.replace(',', '.')),
+                          weightKg:
+                            e.target.value === '' ? undefined : Number(e.target.value.replace(',', '.')),
                         })
                       }
                       placeholder="кг"
@@ -434,7 +631,11 @@ function LogForm({draft,draftId}:{draft:LogDraft|null; draftId:string}) {
                     />
                   </div>
                 </div>
-                <button onClick={() => removeMovement(i)} className="shrink-0 p-1.5 text-muted" aria-label="Убрать движение">
+                <button
+                  onClick={() => removeMovement(i)}
+                  className="shrink-0 p-1.5 text-muted"
+                  aria-label="Убрать движение"
+                >
                   <IconClose size={18} />
                 </button>
               </div>
@@ -450,17 +651,27 @@ function LogForm({draft,draftId}:{draft:LogDraft|null; draftId:string}) {
         )}
 
         <ResultInput resultType={resultType} result={result} onChange={setResult} />
-        <p className="text-xs text-muted">Без результата: можно сохранить посещение без числового показателя; PR не начисляется.</p>
-        {formError&&<p role="alert" className="text-sm text-danger">{formError}</p>}
+        <p className="text-xs text-muted">
+          Без результата: можно сохранить посещение без числового показателя; PR не начисляется.
+        </p>
+        {formError && (
+          <p role="alert" className="text-sm text-danger">
+            {formError}
+          </p>
+        )}
 
         <button
           onClick={() => setCountsAsTraining((v) => !v)}
           className="flex items-center justify-between rounded-xl bg-surface px-4 py-3 text-left"
         >
           <div className="min-w-0">
-            <span className="block text-[14px] font-semibold text-chalk">{active?'Засчитать посещение и списать занятие':'Засчитать как посещение'}</span>
+            <span className="block text-[14px] font-semibold text-chalk">
+              {active ? 'Засчитать посещение и списать занятие' : 'Засчитать как посещение'}
+            </span>
             <span className="text-[12px] text-muted">
-              {active ? 'Учитывается в цели и уровне; 1 занятие для лимитного абонемента' : 'Учитывается в недельной цели и уровне'}
+              {active
+                ? 'Учитывается в цели и уровне; 1 занятие для лимитного абонемента'
+                : 'Учитывается в недельной цели и уровне'}
             </span>
           </div>
           <span
@@ -477,7 +688,9 @@ function LogForm({draft,draftId}:{draft:LogDraft|null; draftId:string}) {
         </button>
 
         <div className="flex flex-col gap-1.5">
-          <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">Масштабирование</span>
+          <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">
+            Масштабирование
+          </span>
           <div className="grid grid-cols-2 gap-2">
             {(['rx', 'scaled'] as Scaling[]).map((s) => (
               <button

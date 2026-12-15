@@ -2,6 +2,9 @@ name: Deploy to GitHub Pages
 
 on:
   push:
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
     branches:
       - main
       - claude/workout-tracker-app-or6hbv
@@ -31,6 +34,7 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - run: echo "$GITHUB_SHA" > dist/revision.txt
       - uses: actions/configure-pages@v5
         with:
           enablement: true

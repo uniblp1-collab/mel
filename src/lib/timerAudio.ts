@@ -66,16 +66,22 @@ export function finalBeep(): void {
 // Wake Lock — не даём экрану гаснуть во время работы таймера.
 let wakeLock: WakeLockSentinel | null = null;
 
+let wakeGeneration = 0;
 export async function requestWakeLock(): Promise<void> {
   try {
     const nav = navigator as Navigator & { wakeLock?: { request: (t: 'screen') => Promise<WakeLockSentinel> } };
-    if (nav.wakeLock) wakeLock = await nav.wakeLock.request('screen');
+    if (!nav.wakeLock || (wakeLock && !wakeLock.released)) return;
+    const generation = ++wakeGeneration;
+    const lock = await nav.wakeLock.request('screen');
+    if (generation !== wakeGeneration) await lock.release();
+    else wakeLock = lock;
   } catch {
     /* not supported / denied — не критично */
   }
 }
 
 export function releaseWakeLock(): void {
+  wakeGeneration++;
   try {
     void wakeLock?.release();
   } catch {

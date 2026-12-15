@@ -70,7 +70,7 @@ export async function recomputeAllPRs(): Promise<void> {
 }
 
 export function deltaLabel(current: Workout, previous: Workout | null, resultType: ResultType): string {
-  if (!previous) return 'Новый рекорд';
+  if (!previous) return 'Первый результат';
   const sc = scoreForCompare(current);
   const sp = scoreForCompare(previous);
   if (sc == null || sp == null) return 'Новый рекорд';

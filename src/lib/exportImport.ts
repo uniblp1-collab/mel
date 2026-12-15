@@ -1,3 +1,4 @@
+import { validateBackup } from './validateBackup';
 import { db } from '../db/db';
 import type {
   Workout,
@@ -34,20 +35,51 @@ export interface ExportPayload {
 }
 
 export async function buildExportPayload(): Promise<ExportPayload> {
-  const [workouts, wods, movements, oneRepMaxes, bodyWeights, settings, meta, memberships, attendances, reminders, levelConfig] =
-    await Promise.all([
-      db.workouts.toArray(),
-      db.wods.toArray(),
-      db.movements.toArray(),
-      db.oneRepMaxes.toArray(),
-      db.bodyWeights.toArray(),
-      db.settings.get('main'),
-      db.syncMeta.get('main'),
-      db.memberships.toArray(),
-      db.attendances.toArray(),
-      db.reminders.toArray(),
-      db.levelConfig.get('main'),
-    ]);
+  return db.transaction(
+    'r',
+    [
+      db.workouts,
+      db.wods,
+      db.movements,
+      db.oneRepMaxes,
+      db.bodyWeights,
+      db.settings,
+      db.syncMeta,
+      db.memberships,
+      db.attendances,
+      db.reminders,
+      db.levelConfig,
+    ],
+    readSnapshot,
+  );
+}
+
+async function readSnapshot(): Promise<ExportPayload> {
+  const [
+    workouts,
+    wods,
+    movements,
+    oneRepMaxes,
+    bodyWeights,
+    settings,
+    meta,
+    memberships,
+    attendances,
+    reminders,
+    levelConfig,
+  ] = await Promise.all([
+    db.workouts.toArray(),
+    db.wods.toArray(),
+    db.movements.toArray(),
+    db.oneRepMaxes.toArray(),
+    db.bodyWeights.toArray(),
+    db.settings.get('main'),
+    db.syncMeta.get('main'),
+    db.memberships.toArray(),
+    db.attendances.toArray(),
+    db.reminders.toArray(),
+    db.levelConfig.get('main'),
+  ]);
   const now = new Date().toISOString();
   return {
     schema: SYNC_SCHEMA_VERSION,
@@ -81,7 +113,11 @@ export function downloadFile(filename: string, content: string, mime: string) {
 
 export async function exportJSON(): Promise<void> {
   const payload = await buildExportPayload();
-  downloadFile(`45rep-export-${payload.exportedAt.slice(0, 10)}.json`, JSON.stringify(payload, null, 2), 'application/json');
+  downloadFile(
+    `45rep-export-${payload.exportedAt.slice(0, 10)}.json`,
+    JSON.stringify(payload, null, 2),
+    'application/json',
+  );
 }
 
 function csvEscape(v: unknown): string {
@@ -139,8 +175,10 @@ function withSyncFields<T extends object>(item: T, now: string): T {
 export async function importJSON(file: File): Promise<void> {
   const text = await file.text();
   const data = JSON.parse(text) as ExportPayload;
-  const ok = data && (data.schema === SYNC_SCHEMA_VERSION || data.version === 1);
+  const legacy = data?.schema == null && data?.version === 1;
+  const ok = data && (data.schema === SYNC_SCHEMA_VERSION || legacy);
   if (!ok) throw new Error('Неподдерживаемый формат файла');
+  validateBackup(data, legacy);
 
   const now = new Date().toISOString();
 
@@ -165,22 +203,29 @@ export async function importJSON(file: File): Promise<void> {
         db.movements.clear(),
         db.oneRepMaxes.clear(),
         db.bodyWeights.clear(),
-        db.memberships.clear(),
-        db.attendances.clear(),
-        db.reminders.clear(),
+        data.memberships ? db.memberships.clear() : undefined,
+        data.attendances ? db.attendances.clear() : undefined,
+        data.reminders ? db.reminders.clear() : undefined,
       ]);
       await db.workouts.bulkAdd((data.workouts ?? []).map((w) => withSyncFields(w, now)) as Workout[]);
       await db.wods.bulkAdd((data.wods ?? []).map((w) => withSyncFields(w, now)) as Wod[]);
       await db.movements.bulkAdd(data.movements ?? []);
-      await db.oneRepMaxes.bulkAdd((data.oneRepMaxes ?? []).map((r) => withSyncFields(r, now)) as OneRepMax[]);
-      await db.bodyWeights.bulkAdd((data.bodyWeights ?? []).map((r) => withSyncFields(r, now)) as BodyWeight[]);
-      await db.memberships.bulkAdd((data.memberships ?? []).map((r) => withSyncFields(r, now)) as Membership[]);
-      await db.attendances.bulkAdd((data.attendances ?? []).map((r) => withSyncFields(r, now)) as Attendance[]);
+      await db.oneRepMaxes.bulkAdd(
+        (data.oneRepMaxes ?? []).map((r) => withSyncFields(r, now)) as OneRepMax[],
+      );
+      await db.bodyWeights.bulkAdd(
+        (data.bodyWeights ?? []).map((r) => withSyncFields(r, now)) as BodyWeight[],
+      );
+      await db.memberships.bulkAdd(
+        (data.memberships ?? []).map((r) => withSyncFields(r, now)) as Membership[],
+      );
+      await db.attendances.bulkAdd(
+        (data.attendances ?? []).map((r) => withSyncFields(r, now)) as Attendance[],
+      );
       await db.reminders.bulkAdd((data.reminders ?? []).map((r) => withSyncFields(r, now)) as Reminder[]);
       if (data.settings) await db.settings.put(data.settings);
       if (data.levelConfig) await db.levelConfig.put(data.levelConfig);
+      await recomputeAllPRs();
     },
   );
-
-  await recomputeAllPRs();
 }

@@ -34,7 +34,7 @@ export function PRCelebrationScreen() {
         <IconBolt size={44} className="text-accent" />
       </div>
       <div>
-        <p className="text-[13px] font-bold uppercase tracking-[0.2em] text-accent">Рекорд</p>
+        <p className="text-[13px] font-bold uppercase tracking-[0.2em] text-accent">{workout.prDeltaLabel==='Первый результат'?'Первая попытка':'Рекорд'}</p>
         <h1 className="mt-2 text-[26px] font-extrabold text-chalk">{name}</h1>
         <p className="tabular mt-3 text-[44px] font-extrabold text-chalk">
           {formatResult(workout.result, workout.resultType)}

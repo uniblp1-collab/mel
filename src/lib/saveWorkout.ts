@@ -83,9 +83,12 @@ export async function saveWorkout(draft: WorkoutDraft): Promise<Workout> {
 export async function deleteWorkout(id: string): Promise<void> {
   // Мягкое удаление (SR-14): физически запись не стираем, иначе она вернётся
   // при синхронизации с устройства, которое об удалении не знает.
-  const w = await db.workouts.get(id);
-  if (!w) return;
-  await db.workouts.put({ ...w, deleted: true, updatedAt: new Date().toISOString() });
-  if (w.photoId) await db.photos.delete(w.photoId);
+  await db.transaction('rw', [db.workouts, db.photos, db.drafts], async () => {
+    const w = await db.workouts.get(id);
+    if (!w) return;
+    await db.workouts.put({ ...w, deleted: true, updatedAt: new Date().toISOString() });
+    if (w.photoId) await db.photos.delete(w.photoId);
+    await db.drafts.delete(id);
+  });
   notifyDataChanged();
 }

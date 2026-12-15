@@ -1,0 +1,89 @@
+import type { ExportPayload } from './exportImport';
+import { WOD_FORMATS } from '../types';
+
+function check(value: unknown): asserts value {
+  if (!value) throw new Error('Некорректная копия. Данные не заменены.');
+}
+const text = (value: unknown) => typeof value === 'string';
+const positive = (value: number) => Number.isFinite(value) && value >= 0;
+const date = (value: string) =>
+  text(value) && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value));
+const format = (value: string) => WOD_FORMATS.some((f) => f.value === value);
+
+function rows(items: { id: string }[] | undefined) {
+  check(Array.isArray(items));
+  const seen = new Set<string>();
+  for (const item of items) {
+    check(item && text(item.id) && item.id && !seen.has(item.id));
+    seen.add(item.id);
+  }
+}
+
+// Validate before clearing any table. Old file exports predate memberships.
+export function validateBackup(p: ExportPayload, legacy = false) {
+  check(p && (legacy || p.schema === 2));
+  for (const list of [p.workouts, p.wods, p.movements, p.bodyWeights, p.oneRepMaxes]) rows(list);
+  for (const list of [p.memberships, p.attendances, p.reminders]) {
+    if (!legacy || list !== undefined) rows(list);
+  }
+  for (const w of p.workouts) {
+    check(date(w.date) && text(w.createdAt) && text(w.notes) && format(w.format));
+    check(
+      ['rx', 'scaled'].includes(w.scaling) &&
+        ['time', 'rounds_reps', 'weight_reps', 'emom_minutes', 'max_reps'].includes(w.resultType),
+    );
+    check(
+      w.result &&
+        typeof w.result === 'object' &&
+        !Array.isArray(w.result) &&
+        Object.values(w.result).every((v) => v === undefined || positive(v)),
+    );
+    check(w.customName == null || text(w.customName));
+    if (w.movements !== undefined)
+      check(
+        Array.isArray(w.movements) && w.movements.every((m) => m && text(m.movementId) && text(m.nameRu)),
+      );
+  }
+  for (const w of p.wods) check(text(w.name) && text(w.description) && format(w.format));
+  for (const m of p.movements) check(text(m.nameRu) && text(m.nameEn));
+  for (const r of [...p.oneRepMaxes, ...p.bodyWeights]) check(date(r.date) && positive(r.weightKg));
+  for (const r of p.oneRepMaxes) check(text(r.movementId));
+  for (const m of p.memberships ?? [])
+    check(
+      date(m.startDate) &&
+        date(m.expiryDate) &&
+        ['limited', 'unlimited'].includes(m.type) &&
+        positive(m.totalSessions),
+    );
+  for (const a of p.attendances ?? []) check(date(a.date));
+  for (const r of p.reminders ?? []) check(date(r.date) && text(r.title));
+  const s = p.settings;
+  if (!legacy || s !== undefined) {
+    check(
+      s && s.id === 'main' && ['kg', 'lb'].includes(s.units) && ['dark', 'light', 'system'].includes(s.theme),
+    );
+    if (s.weeklyGoal !== undefined)
+      check(Number.isInteger(s.weeklyGoal) && s.weeklyGoal >= 1 && s.weeklyGoal <= 7);
+    if (s.timerHistory !== undefined) {
+      rows(s.timerHistory);
+      for (const t of s.timerHistory)
+        check(text(t.date) && positive(t.seconds) && ['fortime', 'amrap', 'emom', 'tabata'].includes(t.mode));
+    }
+  }
+  const level = p.levelConfig;
+  if (!legacy || level !== undefined) {
+    check(level && level.id === 'main' && positive(level.baselineCount) && Array.isArray(level.ladder));
+    check(level.ladder.every((l) => l && text(l.name) && text(l.icon) && positive(l.threshold)));
+  }
+}
+
+export function emptyJournal(p: ExportPayload) {
+  return (
+    ![p.workouts, p.oneRepMaxes, p.bodyWeights, p.attendances, p.memberships, p.reminders].some((list) =>
+      list?.some((item) => !item.deleted),
+    ) &&
+    !p.settings?.timerHistory?.length &&
+    !p.levelConfig?.baselineCount &&
+    !p.wods.some((w) => w.category === 'custom' && !w.deleted)
+  );
+}
