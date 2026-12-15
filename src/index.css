@@ -91,3 +91,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .brand-numerals{fill:#D4FF00}:root[data-theme="light"] .brand-numerals{fill:#151515}
 :root[data-theme="light"] .text-white\/20{color:#777a70}
 :root[data-theme="light"] .bg-accent\/10{background-color:#e9efcb}
+
+/* Native-like persistent back control and distance-readable workout timer. */
+.screen-back{position:sticky;top:env(safe-area-inset-top);z-index:25;background:var(--color-board);min-height:44px;padding:8px 12px 8px 0;border-radius:8px;box-shadow:0 5px 12px var(--color-board);}
+.timer-wall{position:fixed;inset:0;z-index:60;background:#101113;color:#fff;--color-board:#101113;--color-chalk:#fff;--color-muted:#a6a8ad;--color-surface:#232529;display:flex;flex-direction:column;align-items:stretch;padding:calc(env(safe-area-inset-top) + 8px) max(16px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 12px) max(16px,env(safe-area-inset-left));overflow:auto;}
+.timer-wall .text-accent{color:#D4FF00!important}.timer-wall .text-board{color:#101113!important}.timer-exit{align-self:flex-start;display:flex;align-items:center;gap:6px;color:#a6a8ad;font-size:13px;min-height:44px;}
+.timer-face{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:8px;}
+.timer-digits{font-size:clamp(64px,25vw,220px);letter-spacing:-.06em;white-space:nowrap;}
+.timer-controls,.timer-save{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+@media (orientation:landscape){.timer-digits{font-size:min(24vw,46dvh);}.timer-wall{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:max(4px,env(safe-area-inset-bottom));}.timer-exit{min-height:30px}.timer-controls button,.timer-save button{padding-top:8px;padding-bottom:8px}.timer-face{gap:2px;}}

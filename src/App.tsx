@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { initDatabase } from './db/init';
 import { useSettingsStore } from './store/settingsStore';
 import { useSyncStore } from './store/syncStore';
@@ -33,11 +33,21 @@ const TITLES: Record<string, string> = {
 
 function ScreenLayout({ onMenu }: { onMenu: () => void }) {
   const location = useLocation();
+  const navigate=useNavigate();
+  useEffect(()=>{window.scrollTo(0,0);},[location.key]);
+  useEffect(()=>{
+    if(Object.keys(TITLES).includes(location.pathname)||['/timer','/log'].includes(location.pathname)||location.pathname.startsWith('/entry/'))return;
+    let start:{x:number;y:number}|null=null;
+    const begin=(e:TouchEvent)=>{const t=e.touches[0];const el=e.target as HTMLElement|null;if(e.touches.length!==1||!t||t.clientX>24||el?.closest('input,textarea,select,[role="dialog"],.fixed')){start=null;return;}start={x:t.clientX,y:t.clientY};};
+    const end=(e:TouchEvent)=>{const t=e.changedTouches[0];if(start&&t&&t.clientX-start.x>85&&Math.abs(t.clientY-start.y)<45){if(window.history.state?.idx>0)navigate(-1);else navigate('/');}start=null;};
+    const cancel=()=>{start=null;};
+    document.addEventListener('touchstart',begin,{passive:true});document.addEventListener('touchend',end,{passive:true});document.addEventListener('touchcancel',cancel,{passive:true});return()=>{document.removeEventListener('touchstart',begin);document.removeEventListener('touchend',end);document.removeEventListener('touchcancel',cancel);};
+  },[location.pathname,navigate]);
   const title = TITLES[location.pathname] ?? '45REP';
   const showChrome = Object.keys(TITLES).includes(location.pathname);
 
   return (
-    <div className="mx-auto min-h-screen max-w-lg pb-24">
+    <div className={location.pathname==="/timer"?"mx-auto min-h-[100dvh]":"mx-auto min-h-screen max-w-lg pb-24"}>
       {showChrome && <Header title={title} onMenu={onMenu} />}
       <Routes>
         <Route path="/" element={<BoardScreen />} />

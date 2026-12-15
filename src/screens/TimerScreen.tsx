@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { IconChevronLeft, IconPlay, IconPause, IconReset } from '../components/Icons';
 import { beep, countdownBeep, goBeep, finalBeep, initAudio, releaseWakeLock, requestWakeLock } from '../lib/timerAudio';
 
+import { useSettingsStore } from '../store/settingsStore';
+import type { TimerRecord } from '../types';
+
 type Mode = 'fortime' | 'amrap' | 'emom' | 'tabata';
 type Status = 'idle' | 'running' | 'paused' | 'done';
 
@@ -24,6 +27,12 @@ function fmt(totalSec: number): string {
 export function TimerScreen() {
   const navigate = useNavigate();
 
+  const history=useSettingsStore(s=>s.settings.timerHistory??[]);
+  const updateSettings=useSettingsStore(s=>s.update);
+  const [large,setLarge]=useState(false);
+  const [saved,setSaved]=useState(false);
+  const [saving,setSaving]=useState(false);
+  const [saveError,setSaveError]=useState('');
   const [mode, setMode] = useState<Mode>('amrap');
   const [status, setStatus] = useState<Status>('idle');
   const [displayMs, setDisplayMs] = useState(0); // отрицательное значение = подготовка
@@ -100,9 +109,11 @@ export function TimerScreen() {
   );
 
   const finish = useCallback(() => {
+    const elapsed=baseRef.current+(runningRef.current?performance.now()-segStartRef.current:0);
     stopLoop();
+    baseRef.current=Math.max(0,Number.isFinite(totalSec)?Math.min(elapsed,totalSec*1000):elapsed);
     setStatus('done');
-    setDisplayMs(Number.isFinite(totalSec) ? totalSec * 1000 : baseRef.current);
+    setDisplayMs(baseRef.current);
     finalBeep();
     releaseWakeLock();
   }, [stopLoop, totalSec]);
@@ -113,7 +124,7 @@ export function TimerScreen() {
     const sec = ms / 1000;
     const whole = Math.floor(sec);
     if (Number.isNaN(lastWholeRef.current)) lastWholeRef.current = whole - 1;
-    for (let w = lastWholeRef.current + 1; w <= whole; w++) onSecond(w);
+    for (let w = Math.max(lastWholeRef.current + 1,whole-1); w <= whole; w++) onSecond(w);
     lastWholeRef.current = whole;
 
     if (Number.isFinite(totalSec) && sec >= totalSec) {
@@ -125,6 +136,8 @@ export function TimerScreen() {
   }, [onSecond, totalSec, finish]);
 
   const start = useCallback(() => {
+    if(totalSec===0)return;
+    setSaved(false);setSaveError('');setLarge(true);
     initAudio();
     void requestWakeLock();
     baseRef.current = prepEnabled ? -PREP_SEC * 1000 : 0;
@@ -133,12 +146,13 @@ export function TimerScreen() {
     runningRef.current = true;
     setStatus('running');
     rafRef.current = requestAnimationFrame(tick);
-  }, [prepEnabled, tick]);
+  }, [prepEnabled, tick,totalSec]);
 
   const pause = useCallback(() => {
     const now = performance.now();
     baseRef.current = baseRef.current + (now - segStartRef.current);
     stopLoop();
+    setDisplayMs(baseRef.current);
     setStatus('paused');
     releaseWakeLock();
   }, [stopLoop]);
@@ -158,6 +172,7 @@ export function TimerScreen() {
     lastWholeRef.current = NaN;
     setDisplayMs(0);
     setStatus('idle');
+    setLarge(false);setSaved(false);setSaveError('');
     releaseWakeLock();
   }, [stopLoop]);
 
@@ -166,6 +181,24 @@ export function TimerScreen() {
     releaseWakeLock();
   }, [stopLoop]);
 
+  useEffect(()=>{
+    if(status!=='running')return;
+    const wake=()=>{if(document.visibilityState==='visible')void requestWakeLock();};
+    document.addEventListener('visibilitychange',wake);return()=>document.removeEventListener('visibilitychange',wake);
+  },[status]);
+  async function saveResult(){
+    if(saved||saving||status!=='done')return;
+    setSaving(true);setSaveError('');
+    try{
+      const record:TimerRecord={id:crypto.randomUUID(),date:new Date().toISOString(),mode,seconds:Math.max(0,Math.floor(displayMs/1000)),plannedSeconds:Number.isFinite(totalSec)?totalSec:null,intervalSeconds:mode==='emom'?emomInterval:undefined,rounds:mode==='emom'?emomRounds:mode==='tabata'?tabRounds:undefined,workSeconds:mode==='tabata'?tabWork:undefined,restSeconds:mode==='tabata'?tabRest:undefined};
+      await updateSettings({timerHistory:[record,...history].slice(0,100)});setSaved(true);
+    }catch{setSaveError('Не удалось сохранить результат. Повторите попытку.');}finally{setSaving(false);}
+  }
+  function toJournal(){
+    const elapsed=Math.max(0,Math.floor(displayMs/1000));
+    const format=mode==='fortime'?'ForTime':mode==='amrap'?'AMRAP':mode==='emom'?'EMOM':'Other';
+    navigate('/log?timerFormat='+format+'&timerSeconds='+elapsed+'&timerMode='+mode);
+  }
   const active = status === 'running' || status === 'paused';
   const sec = displayMs / 1000;
 
@@ -181,14 +214,14 @@ export function TimerScreen() {
   } else if (mode === 'fortime') {
     phaseLabel = 'For Time';
   } else if (mode === 'amrap') {
-    big = fmt(totalSec - sec);
+    big = fmt(Math.ceil(totalSec - sec));
     phaseLabel = 'AMRAP';
     subline = `Всего ${fmt(totalSec)}`;
   } else if (mode === 'emom') {
     const round = Math.min(emomRounds, Math.floor(sec / emomInterval) + 1);
     const left = emomInterval - (Math.floor(sec) % emomInterval);
     big = fmt(status === 'done' ? 0 : left);
-    phaseLabel = `Раунд ${round} / ${emomRounds}`;
+    phaseLabel = status==='done'?'Готово':`Раунд ${round} / ${emomRounds}`;
     subline = `EMOM · интервал ${fmt(emomInterval)}`;
   } else if (mode === 'tabata') {
     const cyc = tabWork + tabRest;
@@ -202,13 +235,15 @@ export function TimerScreen() {
     subline = `Раунд ${round} / ${tabRounds}`;
   }
 
+  const wall=large&&(active||status==='done');
   return (
-    <div className="flex min-h-[100dvh] flex-col px-4 pb-8 pt-[calc(env(safe-area-inset-top)+14px)]">
-      <button onClick={() => navigate(-1)} className="mb-3 flex items-center gap-1 text-[13px] font-semibold text-muted">
+    <div className={wall?'timer-wall':'flex min-h-[100dvh] flex-col px-4 pb-8 pt-[calc(env(safe-area-inset-top)+14px)]'}>
+      <button onClick={() => {if(wall){setLarge(false);return;}if(active&&!confirm("Остановить таймер и выйти?"))return; if(window.history.state?.idx>0)navigate(-1);else navigate("/");}} className={wall?"timer-exit":"screen-back mb-3 flex items-center gap-1 text-[13px] font-semibold text-muted"}>
         <IconChevronLeft size={16} />
-        Назад
+        {wall?'Свернуть':'Назад'}
       </button>
-      <h1 className="mb-4 text-[22px] font-extrabold text-chalk">Таймер</h1>
+      {!wall&&<h1 className="mb-4 text-[22px] font-extrabold text-chalk">Таймер</h1>}
+      {!wall&&(active||status==='done')&&<button onClick={()=>setLarge(true)} className="mb-2 rounded-xl bg-surface py-3 text-chalk">На весь экран</button>}
 
       {!active && status !== 'done' && (
         <div className="mb-5 flex gap-2">
@@ -227,7 +262,7 @@ export function TimerScreen() {
       )}
 
       {/* Дисплей */}
-      <div className="my-2 flex flex-col items-center justify-center rounded-3xl bg-surface py-10">
+      <div className={wall?"timer-face":"my-2 flex flex-col items-center justify-center rounded-3xl bg-surface py-10"}>
         <span
           className={`text-[13px] font-bold uppercase tracking-[0.2em] ${
             accentPhase ? 'text-accent' : sec < 0 ? 'text-accent' : 'text-muted'
@@ -235,10 +270,10 @@ export function TimerScreen() {
         >
           {phaseLabel}
         </span>
-        <span className={`tabular mt-2 text-[72px] font-extrabold leading-none ${accentPhase ? 'text-accent' : 'text-chalk'}`}>
+        <span className={`tabular mt-2 font-extrabold leading-none ${wall?"timer-digits":"text-[72px]"} ${accentPhase ? 'text-accent' : 'text-chalk'}`}>
           {big}
         </span>
-        {subline && <span className="mt-2 text-[13px] text-muted">{subline}</span>}
+        {subline && <span className="mt-2 text-[13px] text-muted">{subline}</span>}{status==="done"&&<span className="mt-2 text-muted">Время: {fmt(sec)}</span>}
       </div>
 
       {/* Настройки режима */}
@@ -293,7 +328,7 @@ export function TimerScreen() {
       )}
 
       {/* Управление */}
-      <div className="mt-auto flex gap-3 pt-6">
+      <div className={wall?"timer-controls":"mt-auto flex flex-wrap gap-3 pt-6"}>
         {status === 'idle' && (
           <button
             onClick={start}
@@ -321,7 +356,7 @@ export function TimerScreen() {
             Продолжить
           </button>
         )}
-        {mode === 'fortime' && status === 'running' && (
+        {active && sec>=0 && (
           <button
             onClick={finish}
             className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-accent py-4 text-[16px] font-extrabold text-board"
@@ -331,13 +366,15 @@ export function TimerScreen() {
         )}
         {(active || status === 'done') && (
           <button
-            onClick={reset}
+            aria-label="Сбросить таймер" onClick={()=>{if((active||(status==="done"&&!saved))&&!confirm("Сбросить таймер без сохранения?"))return;reset();}}
             className="flex items-center justify-center gap-2 rounded-2xl bg-surface px-6 py-4 text-[16px] font-extrabold text-chalk"
           >
             <IconReset size={20} />
           </button>
         )}
       </div>
+      {status==='done'&&<div className={wall?'timer-save':'mt-3 flex flex-wrap gap-2'}><button disabled={saved||saving} onClick={()=>void saveResult()} className="flex-1 rounded-xl bg-accent px-3 py-3 font-bold text-board disabled:opacity-60">{saved?'Сохранено':saving?'Сохранение…':'Сохранить время'}</button><button onClick={toJournal} className="flex-1 rounded-xl bg-surface px-3 py-3 font-semibold text-chalk">В журнал</button>{saveError&&<p className="w-full text-danger">{saveError}</p>}</div>}
+      {!wall&&status==='idle'&&history.length>0&&<section className="mt-6"><h2 className="mb-3 text-chalk">История таймера</h2>{history.map(r=><div key={r.id} className="mb-2 flex justify-between rounded-xl bg-surface p-3"><div><p className="font-bold uppercase text-chalk">{r.mode==='fortime'?'For Time':r.mode}</p><p className="text-xs text-muted">{new Date(r.date).toLocaleString('ru-RU')}</p></div><strong className="tabular text-xl text-chalk">{fmt(r.seconds)}</strong></div>)}</section>}
     </div>
   );
 }

@@ -34,7 +34,7 @@ export function SearchScreen() {
             className="flex-1 bg-transparent text-[15px] text-chalk outline-none placeholder:text-muted"
           />
         </div>
-        <button onClick={() => navigate(-1)} className="p-1 text-muted">
+        <button onClick={() => {if(window.history.state?.idx>0)navigate(-1);else navigate('/');}} className="screen-back p-1 text-muted">
           <IconClose size={22} />
         </button>
       </div>

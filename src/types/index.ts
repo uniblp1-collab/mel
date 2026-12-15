@@ -171,12 +171,14 @@ export interface Photo {
   createdAt: string;
 }
 
+export interface TimerRecord {id:string;date:string;mode:'fortime'|'amrap'|'emom'|'tabata';seconds:number;plannedSeconds:number|null;intervalSeconds?:number;rounds?:number;workSeconds?:number;restSeconds?:number;}
 export interface Settings {
   id: string;
   units: 'kg' | 'lb';
   sex: 'male' | 'female';
   theme: 'dark' | 'light' | 'system';
   weeklyGoal?: number;
+  timerHistory?: TimerRecord[];
   targetWeightKg: number | null;
 }
 
