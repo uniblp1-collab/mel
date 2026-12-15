@@ -29,6 +29,7 @@ export function LogScreen() {
   const [params]=useSearchParams();
   const repeat=params.get('repeat');
   const pickedDate=params.get('date');
+  const initialWod=params.get('wod');
   const timerFormat=params.get('timerFormat');
   const timerSeconds=Number(params.get('timerSeconds'));
   const fromTimer=['ForTime','AMRAP','EMOM','Other'].includes(timerFormat??'')&&Number.isFinite(timerSeconds)&&timerSeconds>=0;
@@ -36,10 +37,10 @@ export function LogScreen() {
   const memberships = useMemberships();
   const active = activeMemberships(memberships ?? [])[0] ?? null;
 
-  const [pickerOpen, setPickerOpen] = useState(!isEdit && !repeat && !fromTimer);
+  const [pickerOpen, setPickerOpen] = useState(!isEdit && !repeat && !fromTimer && !initialWod);
   const [movementPickerOpen, setMovementPickerOpen] = useState(false);
   const [selectedWod, setSelectedWod] = useState<Wod | null>(null);
-  const [customName, setCustomName] = useState<string | null>(fromTimer?'Тренировка '+(params.get('timerMode')??'').toUpperCase():null);
+  const [customName, setCustomName] = useState<string | null>(fromTimer?(params.get('timerMode')==='fortime'?'For Time':params.get('timerMode')==='tabata'?'Tabata':timerFormat??'Таймер'):null);
   const [movements, setMovements] = useState<WorkoutMovement[]>([]);
   const [format, setFormat] = useState<WodFormat>(fromTimer?timerFormat as WodFormat:'ForTime');
   const [date, setDate] = useState(pickedDate && /^\d{4}-\d{2}-\d{2}$/.test(pickedDate)?pickedDate:todayISO());
@@ -53,6 +54,7 @@ export function LogScreen() {
   const [existingPhotoUrl, setExistingPhotoUrl] = useState<string | null>(null);
   const [countsAsTraining, setCountsAsTraining] = useState(true);
   const [existingMembershipId, setExistingMembershipId] = useState<string | null>(null);
+  const [formError,setFormError]=useState('');
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(!isEdit);
 
@@ -93,6 +95,10 @@ export function LogScreen() {
     void (async()=>{const w=await db.workouts.get(repeat);if(cancelled)return;if(!w||w.deleted){setPickerOpen(true);setLoaded(true);return;}const wod=w.wodId?await db.wods.get(w.wodId):null;if(cancelled)return;setSelectedWod(wod??null);setCustomName(w.customName??(wod?null:'Комплекс'));setMovements(w.movements??[]);setFormat(w.format);setScaling(w.scaling);setTrack(w.track);setResult({});setLoaded(true);})();
     return()=>{cancelled=true};
   },[isEdit,repeat]);
+  useEffect(()=>{if(!initialWod||isEdit)return;let cancelled=false;void db.wods.get(initialWod).then(w=>{if(cancelled)return;if(w&&!w.deleted){setSelectedWod(w);setFormat(w.format);setPickerOpen(false);}else setPickerOpen(true);});return()=>{cancelled=true};},[initialWod,isEdit]);
+  const dirty=Boolean(customName?.trim()||movements.length||Object.values(result).some(v=>v!=null)||notes||photoFile||rpe!=null);
+  useEffect(()=>{if(!dirty)return;const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[dirty]);
+  function closeForm(){if(dirty&&!confirm('Отбросить несохранённые изменения?'))return;if(window.history.state?.idx>0)navigate(-1);else navigate('/');}
   function handlePick(wod: Wod) {
     setSelectedWod(wod);
     setCustomName(null);
@@ -140,9 +146,12 @@ export function LogScreen() {
       : customName?.trim() || (movements.length ? describeMovements(movements) : null);
 
     if (!selectedWod && !effectiveCustomName) {
-      setPickerOpen(true);
+      setFormError('Укажите название комплекса или добавьте движение.');
+      document.querySelector<HTMLInputElement>('[data-workout-name]')?.focus();
       return;
     }
+    setFormError('');
+    if(Object.values(result).some(v=>v!=null&&(!Number.isFinite(v)||v<0))){setFormError('Проверьте числовые значения результата.');return;}
     setSaving(true);
     try {
       let photoId = existingPhotoId;
@@ -168,7 +177,7 @@ export function LogScreen() {
         countsAsTraining,
         membershipId: countsAsTraining ? (isEdit ? existingMembershipId : (active?.id ?? null)) : null,
       });
-      navigate(saved.isPR ? `/pr-celebration/${saved.id}` : '/', { replace: true });
+      navigate(!isEdit && saved.isPR ? `/pr-celebration/${saved.id}` : '/', { replace: true });
     } finally {
       setSaving(false);
     }
@@ -189,7 +198,7 @@ export function LogScreen() {
         onPick={handlePick}
         onCustom={handleCustom}
         onClose={() => {
-          if (!selectedWod && !customName) navigate(-1);
+          if (!selectedWod && !customName) closeForm();
           else setPickerOpen(false);
         }}
       />
@@ -231,7 +240,7 @@ export function LogScreen() {
             Изменить
           </span>
         </button>
-        <button onClick={() => navigate(-1)} className="shrink-0 p-1 text-muted" aria-label="Закрыть">
+        <button onClick={closeForm} className="shrink-0 p-1 text-muted" aria-label="Закрыть">
           <IconClose size={22} />
         </button>
       </div>
@@ -268,7 +277,7 @@ export function LogScreen() {
             <label className="flex flex-col gap-1.5">
               <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">Название комплекса</span>
               <input
-                value={customName ?? ''}
+                data-workout-name value={customName ?? ''}
                 onChange={(e) => setCustomName(e.target.value)}
                 placeholder={movements.length ? 'необязательно — соберём из движений' : 'напр. Свой меткон'}
                 className="w-full min-w-0 rounded-xl bg-surface px-3.5 py-3 text-[15px] font-semibold text-chalk outline-none placeholder:text-muted"
@@ -331,15 +340,17 @@ export function LogScreen() {
         )}
 
         <ResultInput resultType={resultType} result={result} onChange={setResult} />
+        <p className="text-xs text-muted">Без результата: можно сохранить посещение без числового показателя; PR не начисляется.</p>
+        {formError&&<p role="alert" className="text-sm text-danger">{formError}</p>}
 
         <button
           onClick={() => setCountsAsTraining((v) => !v)}
           className="flex items-center justify-between rounded-xl bg-surface px-4 py-3 text-left"
         >
           <div className="min-w-0">
-            <span className="block text-[14px] font-semibold text-chalk">Списать с абонемента</span>
+            <span className="block text-[14px] font-semibold text-chalk">{active?'Засчитать посещение и списать занятие':'Засчитать как посещение'}</span>
             <span className="text-[12px] text-muted">
-              {active ? 'зачётная тренировка' : 'засчитать в уровень'}
+              {active ? 'Учитывается в цели и уровне; 1 занятие для лимитного абонемента' : 'Учитывается в недельной цели и уровне'}
             </span>
           </div>
           <span

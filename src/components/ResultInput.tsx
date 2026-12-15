@@ -44,14 +44,13 @@ function TimeField({ seconds, onChange }: { seconds?: number; onChange: (s?: num
   }
 
   function handleSec(v: string) {
-    let d = v.replace(/\D/g, '').slice(0, 2);
-    if (d !== '' && Number(d) > 59) d = '59';
+    const d = v.replace(/\D/g, '').slice(0, 2);
     setSec(d);
     commit(min, d);
   }
 
   return (
-    <div className="flex items-center rounded-xl bg-surface px-4 py-3">
+    <div className="flex flex-col gap-1"><div className="flex items-center rounded-xl bg-surface px-4 py-3">
       <input
         inputMode="numeric"
         maxLength={2}
@@ -69,11 +68,11 @@ function TimeField({ seconds, onChange }: { seconds?: number; onChange: (s?: num
         value={sec}
         placeholder="00"
         onChange={(e) => handleSec(e.target.value)}
-        onBlur={() => sec !== '' && setSec(sec.padStart(2, '0'))}
+        onBlur={() => {if(sec==='')return;const total=Number(min||0)*60+Number(sec);setMin(String(Math.floor(total/60)));setSec(String(total%60).padStart(2,'0'));}}
         aria-label="Секунды"
         className="tabular w-full min-w-0 flex-1 bg-transparent text-[26px] font-bold text-chalk outline-none placeholder:text-muted"
       />
-    </div>
+    </div>{Number(sec)>59&&<p role="status" className="text-xs text-muted">Будет записано {Math.floor((Number(min||0)*60+Number(sec))/60)}:{String(Number(sec)%60).padStart(2,"0")}</p>}</div>
   );
 }
 

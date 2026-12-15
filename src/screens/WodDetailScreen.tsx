@@ -54,6 +54,7 @@ export function WodDetailScreen() {
       <h1 className="text-[24px] font-extrabold text-chalk">{wod.name}</h1>
       <p className="mt-1 text-[13px] leading-relaxed text-muted">{wod.description}</p>
 
+      <button onClick={()=>navigate("/log?wod="+encodeURIComponent(wod.id))} className="mt-4 w-full rounded-xl bg-accent py-3 font-bold text-board">{attempts?.length?"Записать результат":"Записать первый результат"}</button>
       <div className="mt-4 flex gap-3">
         {bestRx && (
           <div className="flex-1 rounded-xl bg-surface px-4 py-3">

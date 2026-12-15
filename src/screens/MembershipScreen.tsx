@@ -192,7 +192,7 @@ export function MembershipScreen() {
             <span className="text-[36px] leading-none">{level.current?.icon ?? '🏋️'}</span>
             <div className="min-w-0">
               <p className="text-[18px] font-extrabold text-chalk">{level.current?.name ?? 'Старт'}</p>
-              <p className="tabular text-[12px] text-muted">Всего тренировок: {level.currentCount}</p>
+              <p className="tabular text-[12px] text-muted">Посещений для уровня: {level.currentCount}</p><p className="text-[12px] text-muted">{levelConfig?.baselineCount??0} до 45REP · {countable} в 45REP</p>
             </div>
           </div>
 

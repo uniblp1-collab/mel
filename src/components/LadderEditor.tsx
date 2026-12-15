@@ -46,7 +46,7 @@ export function LadderEditor({ config, onClose }: { config: LevelConfig; onClose
         </div>
 
         <label className="flex flex-col gap-1.5">
-          <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">Стартовый счёт (сверка с залом)</span>
+          <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">Посещения до 45REP</span>
           <input
             inputMode="numeric"
             value={baseline}
@@ -54,7 +54,7 @@ export function LadderEditor({ config, onClose }: { config: LevelConfig; onClose
             className="tabular w-full rounded-xl bg-board px-3.5 py-2.5 text-[16px] font-bold text-chalk outline-none"
           />
           <span className="text-[11px] text-muted">
-            Если число в 45REP разошлось с доской зала — поправьте здесь, счётчик пересчитается сам.
+            Исторические посещения учитываются только для уровня, без записей в журнале и календаре.
           </span>
         </label>
 

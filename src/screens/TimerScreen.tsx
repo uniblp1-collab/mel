@@ -328,12 +328,14 @@ export function TimerScreen() {
         </div>
       )}
 
+      {status==='idle'&&totalSec===0&&<p role="alert" className="mt-3 text-danger">Укажите длительность больше нуля.</p>}
       {/* Управление */}
       <div className={wall?"timer-controls":"mt-auto flex flex-wrap gap-3 pt-6"}>
         {status === 'idle' && (
           <button
             onClick={start}
-            className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-accent py-4 text-[16px] font-extrabold text-board"
+            disabled={totalSec===0}
+            className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-accent py-4 text-[16px] font-extrabold text-board disabled:opacity-40"
           >
             <IconPlay size={20} />
             Старт
@@ -374,8 +376,8 @@ export function TimerScreen() {
           </button>
         )}
       </div>
-      {status==='done'&&<div className={wall?'timer-save':'mt-3 flex flex-wrap gap-2'}><button disabled={saved||saving} onClick={()=>void saveResult()} className="flex-1 rounded-xl bg-accent px-3 py-3 font-bold text-board disabled:opacity-60">{saved?'Сохранено':saving?'Сохранение…':'Сохранить время'}</button><button onClick={toJournal} className="flex-1 rounded-xl bg-surface px-3 py-3 font-semibold text-chalk">В журнал</button>{saveError&&<p className="w-full text-danger">{saveError}</p>}</div>}
-      {!wall&&status==='idle'&&history.length>0&&<section className="mt-6"><h2 className="mb-3 text-chalk">История таймера</h2>{history.map(r=><div key={r.id} className="mb-2 flex justify-between rounded-xl bg-surface p-3"><div><p className="font-bold uppercase text-chalk">{r.mode==='fortime'?'For Time':r.mode}</p><p className="text-xs text-muted">{new Date(r.date).toLocaleString('ru-RU')}</p></div><strong className="tabular text-xl text-chalk">{fmt(r.seconds)}</strong></div>)}</section>}
+      {status==='done'&&<div className={wall?'timer-save':'mt-3 flex flex-wrap gap-2'}><button disabled={saved||saving} onClick={()=>void saveResult()} className="flex-1 rounded-xl bg-accent px-3 py-3 font-bold text-board disabled:opacity-60">{saved?'Время сохранено':saving?'Сохранение…':'Только в историю таймера'}</button><button onClick={toJournal} className="flex-1 rounded-xl bg-surface px-3 py-3 font-semibold text-chalk">Записать тренировку</button>{saveError&&<p className="w-full text-danger">{saveError}</p>}</div>}
+      {!wall&&status==='idle'&&history.length>0&&<section className="mt-6"><h2 className="mb-3 text-chalk">История таймера</h2>{history.map(r=><div key={r.id} className="mb-2 flex justify-between rounded-xl bg-surface p-3"><div><p className="font-bold uppercase text-chalk">{r.mode==='fortime'?'For Time':r.mode}</p><p className="text-xs text-muted">{new Date(r.date).toLocaleString('ru-RU')}</p></div><div className="flex items-center gap-3"><strong className="tabular text-xl text-chalk">{fmt(r.seconds)}</strong><button aria-label="Удалить замер" className="text-xs text-danger" onClick={()=>{if(confirm("Удалить замер из истории таймера?"))void updateSettings({timerHistory:history.filter(x=>x.id!==r.id)});}}>Удалить</button></div></div>)}</section>}
     </div>
   );
 }

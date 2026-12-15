@@ -38,7 +38,7 @@ export function WorkoutCard({ workout, wodName, showDate }: Props) {
         </div>
         <div className="shrink-0 text-right">
           <div className={`tabular text-[20px] font-bold ${workout.isPR ? 'text-accent' : 'text-chalk'}`}>
-            {formatResult(workout.result, workout.resultType)}
+            {formatResult(workout.result, workout.resultType)==='—'?'Без результата':formatResult(workout.result, workout.resultType)}
           </div>
           {workout.isPR && workout.prDeltaLabel && (
             <div className="text-[11px] font-semibold text-accent">{workout.prDeltaLabel}</div>

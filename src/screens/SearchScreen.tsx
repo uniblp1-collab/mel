@@ -8,13 +8,14 @@ export function SearchScreen() {
   const wods = useWods();
   const movements = useMovements();
   const workouts = useWorkouts();
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(()=>sessionStorage.getItem('45rep-search')??'');
 
   const q = query.trim().toLowerCase();
 
+const customResults = useMemo(() => q ? workouts.filter(w => !w.wodId && (w.customName ?? '').toLowerCase().includes(q)) : [], [workouts, q]);
   const wodResults = useMemo(() => {
     if (!q) return [];
-    const customResults = useMemo(() => q ? workouts.filter(w => !w.wodId && (w.customName ?? '').toLowerCase().includes(q)) : [], [workouts, q]);
+
 
   return (wods ?? []).filter((w) => w.name.toLowerCase().includes(q) || w.description.toLowerCase().includes(q));
   }, [wods, q]);
@@ -32,7 +33,7 @@ export function SearchScreen() {
           <input
             autoFocus
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {setQuery(e.target.value);sessionStorage.setItem('45rep-search',e.target.value);}}
             aria-label="Поиск по комплексам, записям и движениям" placeholder="Комплексы, записи, движения..."
             className="flex-1 bg-transparent text-[15px] text-chalk outline-none placeholder:text-muted"
           />
