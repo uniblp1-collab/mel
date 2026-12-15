@@ -52,7 +52,7 @@ export function BoardScreen() {
   }
 
   return (
-    <div className="px-4 pb-6 pt-2">
+    <div className="px-5 pb-6 pt-1">
       <div ref={scrollerRef} className="-mx-4 flex snap-x snap-mandatory gap-1.5 overflow-x-auto px-4 pb-1">
         {days.map((date) => {
           const dow = (new Date(date + 'T00:00:00').getDay() + 6) % 7;
@@ -66,14 +66,14 @@ export function BoardScreen() {
               key={date}
               data-today={isToday}
               onClick={() => setSelected(date)}
-              className={`flex w-11 shrink-0 snap-start flex-col items-center gap-1.5 rounded-2xl py-2.5 transition-colors ${
+              className={`flex w-11 shrink-0 snap-start flex-col items-center gap-1 rounded-xl py-2 transition-colors ${
                 isSelected ? 'bg-accent text-board' : 'text-chalk'
               }`}
             >
-              <span className={`text-[10px] font-semibold uppercase ${isSelected ? 'text-board/70' : 'text-muted'}`}>
+              <span className={`text-[10px] font-semibold uppercase ${isSelected ? 'text-[#383c25]' : 'text-muted'}`}>
                 {WEEKDAYS[dow]}
               </span>
-              <span className={`text-[15px] font-bold ${isToday && !isSelected ? 'text-accent' : ''}`}>
+              <span className={`text-[17px] font-extrabold ${isToday && !isSelected ? 'text-accent' : ''}`}>
                 {Number(date.slice(8, 10))}
               </span>
               <span
@@ -86,7 +86,7 @@ export function BoardScreen() {
                       ? isSelected
                         ? 'bg-board/60'
                         : 'bg-chalk/60'
-                      : 'bg-transparent ring-1 ring-inset ' + (isSelected ? 'ring-board/40' : 'ring-white/20')
+                      : 'bg-transparent ring-1 ring-inset ' + (isSelected ? 'ring-black/30' : 'ring-white/20')
                 }`}
               />
             </button>
@@ -94,9 +94,9 @@ export function BoardScreen() {
         })}
       </div>
 
-      <div className="mt-6 flex items-center justify-between">
-        <h2 className="text-[13px] font-semibold uppercase tracking-wide text-muted">
-          {selected === today ? 'Сегодня' : selected}
+      <div className="mt-5 flex items-center justify-between">
+        <h2 className="text-[17px] font-extrabold text-chalk">
+          {selected === today ? 'Сегодня, ' + new Intl.DateTimeFormat('ru', {day:'numeric', month:'short'}).format(new Date(selected+'T00:00:00')) : selected}
         </h2>
       </div>
 

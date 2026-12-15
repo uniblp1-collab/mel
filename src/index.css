@@ -1,7 +1,8 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
 
 @theme {
-  --font-sans: 'Manrope', system-ui, sans-serif;
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
 
   --color-board: #111111;
   --color-surface: #1d1d1d;
@@ -56,11 +57,11 @@ button {
 /* 45REP design system: separate action fills from readable accent text. */
 :root[data-theme="light"] {
   color-scheme: light;
-  --color-board: #f6f4ee;
+  --color-board: #f8f6f1;
   --color-surface: #ffffff;
   --color-surface-2: #eae8e2;
   --color-chalk: #151515;
-  --color-muted: #63645e;
+  --color-muted: #575850;
   --color-danger: #ba2424;
   --color-track-strength: #245caa;
   --color-track-gymnastics: #a74b16;
@@ -73,10 +74,16 @@ button {
 :root[data-theme="light"] [class*="ring-white/"] { --tw-ring-color: #bdbab1; }
 :root[data-theme="light"] [class*="bg-white/5"] { background-color: #eae8e2; }
 h1,h2,h3 { letter-spacing: -.025em; }
-h1 { font-weight: 850; }
+h1 { font-weight: 900; line-height: 1.15; }
+h2 { font-weight: 800; }
+input,textarea,select,button { font-family: inherit; }
+button, input, select { font-variant-numeric: tabular-nums; }
 button { min-height: 36px; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 2px solid #91b300; outline-offset: 3px;
 }
 :root[data-theme="light"] .tabular.text-accent { color: #536800; }
 @media(prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration: .01ms!important; transition-duration: .01ms!important; } }
+
+:root[data-theme="light"] .bg-accent.text-board\/70 {color:#383c25;}
+:root[data-theme="light"] .bg-board\/95 {background-color:color-mix(in srgb,var(--color-board) 95%,transparent);}

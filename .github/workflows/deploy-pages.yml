@@ -26,6 +26,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm install --no-save --package-lock=false @fontsource-variable/inter@5.2.6
       - run: node scripts/gen-icons.mjs
       - run: npm run lint
       - run: npm run build

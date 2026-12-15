@@ -8,9 +8,9 @@ interface Props {
 
 export function EmptyState({ title, description, action }: Props) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/8 px-6 py-10 text-center">
-      <p className="text-[15px] font-semibold text-chalk">{title}</p>
-      <p className="max-w-xs text-[13px] leading-relaxed text-muted">{description}</p>
+    <div className="flex flex-col items-center gap-2.5 rounded-2xl bg-surface border border-white/8 px-5 py-7 text-center">
+      <p className="text-[18px] font-extrabold text-chalk">{title}</p>
+      <p className="max-w-xs text-[13px] leading-[1.5] text-muted">{description}</p>
       {action}
     </div>
   );

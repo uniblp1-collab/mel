@@ -52,17 +52,13 @@ function SyncIndicator() {
 export function Header({ title, onMenu }: HeaderProps) {
   const navigate = useNavigate();
   return (
-    <header className="sticky top-0 z-20 flex items-center justify-between bg-board/95 px-4 pb-3 pt-[calc(env(safe-area-inset-top)+14px)] backdrop-blur">
-      <button onClick={onMenu} className="p-1.5 text-chalk" aria-label="Меню">
-        <IconMenu size={24} />
-      </button>
-      <div className="flex flex-col items-center"><MelWordmark className="h-7 w-auto text-chalk"/><h1 className="text-[12px] font-bold text-muted">{title}</h1></div>
-      <div className="flex items-center gap-0.5">
-        <SyncIndicator />
-        <button onClick={() => navigate('/search')} className="p-1.5 text-chalk" aria-label="Поиск">
-          <IconSearch size={22} />
-        </button>
+    <header className="sticky top-0 z-20 bg-board/95 px-5 pb-3 pt-[calc(env(safe-area-inset-top)+10px)] backdrop-blur">
+      <div className="flex items-center justify-between">
+        <button onClick={onMenu} className="flex h-10 w-10 items-center justify-center rounded-xl text-chalk" aria-label="Меню"><IconMenu size={23}/></button>
+        <MelWordmark className="h-[30px] w-auto text-chalk"/>
+        <div className="flex items-center gap-0.5"><SyncIndicator/><button onClick={()=>navigate('/search')} className="flex h-10 w-10 items-center justify-center rounded-xl text-chalk" aria-label="Поиск"><IconSearch size={22}/></button></div>
       </div>
+      <h1 className="mt-4 text-[28px] leading-[1.15] font-extrabold text-chalk">{title}</h1>
     </header>
   );
 }
