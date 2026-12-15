@@ -44,10 +44,10 @@ export function SettingsScreen() {
         <ToggleRow
           options={[
             { value: 'dark', label: 'Тёмная' },
-            { value: 'light', label: 'Светлая (скоро)' },
+            { value: 'light', label: 'Светлая' },
           ]}
           value={settings.theme}
-          onChange={(v) => v === 'dark' && update({ theme: v })}
+          onChange={(v) => update({ theme: v as 'dark' | 'light' })}
         />
       </Section>
 

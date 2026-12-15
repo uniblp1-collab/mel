@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { notifyDataChanged } from './syncStore';
 import { db } from '../db/db';
 import type { Settings } from '../types';
 
@@ -13,7 +14,7 @@ const defaultSettings: Settings = {
   id: 'main',
   units: 'kg',
   sex: 'male',
-  theme: 'dark',
+  theme: 'light',
   targetWeightKg: null,
 };
 
@@ -28,5 +29,6 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     const next = { ...get().settings, ...patch };
     set({ settings: next });
     await db.settings.put(next);
+    notifyDataChanged();
   },
 }));

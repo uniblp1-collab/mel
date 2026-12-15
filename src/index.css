@@ -3,18 +3,18 @@
 @theme {
   --font-sans: 'Manrope', system-ui, sans-serif;
 
-  --color-board: #12141a;
-  --color-surface: #1a1d26;
-  --color-surface-2: #21242f;
+  --color-board: #111111;
+  --color-surface: #1d1d1d;
+  --color-surface-2: #292929;
   --color-chalk: #ffffff;
-  --color-accent: #c6ff3d;
-  --color-muted: #7b8196;
+  --color-accent: #D4FF00;
+  --color-muted: #a3a3a3;
   --color-danger: #ff5d5d;
 
-  --color-track-metcon: #c6ff3d;
+  --color-track-metcon: #D4FF00;
   --color-track-strength: #6fb1ff;
   --color-track-gymnastics: #ff9f6f;
-  --color-track-custom: #7b8196;
+  --color-track-custom: #a3a3a3;
 }
 
 :root {
@@ -52,3 +52,31 @@ button {
 ::-webkit-scrollbar {
   display: none;
 }
+
+/* 45REP design system: separate action fills from readable accent text. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-board: #f6f4ee;
+  --color-surface: #ffffff;
+  --color-surface-2: #eae8e2;
+  --color-chalk: #151515;
+  --color-muted: #63645e;
+  --color-danger: #ba2424;
+  --color-track-strength: #245caa;
+  --color-track-gymnastics: #a74b16;
+}
+:root[data-theme="light"] .text-accent { color: #536800; }
+:root[data-theme="light"] .bg-accent.text-board,
+:root[data-theme="light"] .bg-accent .text-board { color: #111111; }
+:root[data-theme="light"] .bg-accent .text-board\/70 { color: #383c25; }
+:root[data-theme="light"] [class*="border-white/"] { border-color: #dedbd4; }
+:root[data-theme="light"] [class*="ring-white/"] { --tw-ring-color: #bdbab1; }
+:root[data-theme="light"] [class*="bg-white/5"] { background-color: #eae8e2; }
+h1,h2,h3 { letter-spacing: -.025em; }
+h1 { font-weight: 850; }
+button { min-height: 36px; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid #91b300; outline-offset: 3px;
+}
+:root[data-theme="light"] .tabular.text-accent { color: #536800; }
+@media(prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration: .01ms!important; transition-duration: .01ms!important; } }
