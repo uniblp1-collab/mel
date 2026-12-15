@@ -1,5 +1,5 @@
 import { REMOTE_FILE_NAME } from './config';
-export class SyncHttpError extends Error { constructor(public status:number,message:string){super(message);this.name='SyncHttpError'} }
+export class SyncHttpError extends Error { status: number; constructor(status:number,message:string){super(message);this.status=status;this.name='SyncHttpError'} }
 const api='https://www.googleapis.com/drive/v3/files';
 const upload='https://www.googleapis.com/upload/drive/v3/files';
 type DriveFile={id:string;version?:string;modifiedTime?:string};
