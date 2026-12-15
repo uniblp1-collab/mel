@@ -175,7 +175,8 @@ export interface Settings {
   id: string;
   units: 'kg' | 'lb';
   sex: 'male' | 'female';
-  theme: 'dark' | 'light';
+  theme: 'dark' | 'light' | 'system';
+  weeklyGoal?: number;
   targetWeightKg: number | null;
 }
 

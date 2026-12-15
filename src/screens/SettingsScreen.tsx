@@ -16,7 +16,7 @@ export function SettingsScreen() {
       </button>
       <h1 className="mb-5 text-[22px] font-extrabold text-chalk">Настройки</h1>
 
-      <SyncSection />
+
 
       <Section title="Единицы измерения">
         <ToggleRow
@@ -45,12 +45,17 @@ export function SettingsScreen() {
           options={[
             { value: 'dark', label: 'Тёмная' },
             { value: 'light', label: 'Светлая' },
+            { value: 'system', label: 'Системная' },
           ]}
           value={settings.theme}
-          onChange={(v) => update({ theme: v as 'dark' | 'light' })}
+          onChange={(v) => update({ theme: v as 'dark' | 'light' | 'system' })}
         />
       </Section>
 
+      <Section title="Цель недели · тренировочных дней">
+        <div className="grid grid-cols-7 gap-1">{[1,2,3,4,5,6,7].map(n=><button key={n} onClick={()=>void update({weeklyGoal:n})} className={`rounded-lg py-3 font-bold ${n===(settings.weeklyGoal??3)?'bg-accent text-board':'bg-surface text-chalk'}`}>{n}</button>)}</div>
+      </Section>
+      <SyncSection />
       <button
         onClick={() => navigate('/export')}
         className="w-full rounded-xl bg-surface py-3.5 text-[14px] font-bold text-chalk"
@@ -80,7 +85,7 @@ function ToggleRow({
   onChange: (v: string) => void;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className={`grid gap-2 ${options.length===3?"grid-cols-3":"grid-cols-2"}`}>
       {options.map((o) => (
         <button
           key={o.value}

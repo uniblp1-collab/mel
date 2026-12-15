@@ -53,12 +53,12 @@ export function Header({ title, onMenu }: HeaderProps) {
   const navigate = useNavigate();
   return (
     <header className="sticky top-0 z-20 bg-board/95 px-5 pb-3 pt-[calc(env(safe-area-inset-top)+10px)] backdrop-blur">
-      <div className="flex items-center justify-between">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center">
         <button onClick={onMenu} className="flex h-10 w-10 items-center justify-center rounded-xl text-chalk" aria-label="Меню"><IconMenu size={23}/></button>
-        <MelWordmark className="h-[30px] w-auto text-chalk"/>
-        <div className="flex items-center gap-0.5"><SyncIndicator/><button onClick={()=>navigate('/search')} className="flex h-10 w-10 items-center justify-center rounded-xl text-chalk" aria-label="Поиск"><IconSearch size={22}/></button></div>
+        <MelWordmark className="h-[25px] w-auto text-chalk"/>
+        <div className="flex items-center justify-end gap-0.5"><SyncIndicator/><button onClick={()=>navigate('/search')} className="flex h-10 w-10 items-center justify-center rounded-xl text-chalk" aria-label="Поиск"><IconSearch size={22}/></button></div>
       </div>
-      <h1 className="mt-4 text-[28px] leading-[1.15] font-extrabold text-chalk">{title}</h1>
+      {title!=="Сегодня"&&<h1 className="mt-4 text-[28px] leading-[1.15] font-bold text-chalk">{title}</h1>}
     </header>
   );
 }

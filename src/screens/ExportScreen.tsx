@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useSettingsStore } from '../store/settingsStore';
+import { notifyDataChanged } from '../store/syncStore';
 import { exportCSV, exportJSON, importJSON } from '../lib/exportImport';
 import { IconChevronLeft, IconDownload, IconUpload } from '../components/Icons';
 
@@ -14,6 +16,8 @@ export function ExportScreen() {
     setBusy(true);
     try {
       await importJSON(file);
+      await useSettingsStore.getState().load();
+      notifyDataChanged();
       setStatus('Импорт завершён успешно.');
     } catch (e) {
       setStatus(e instanceof Error ? `Ошибка: ${e.message}` : 'Не удалось импортировать файл');
@@ -30,8 +34,7 @@ export function ExportScreen() {
       </button>
       <h1 className="mb-2 text-[22px] font-extrabold text-chalk">Экспорт и импорт</h1>
       <p className="mb-6 text-[13px] leading-relaxed text-muted">
-        Все данные хранятся только на этом устройстве. Делайте резервную копию регулярно — очистка кэша браузера
-        удалит данные без возможности восстановления.
+        JSON — независимая копия журнала и настроек. Фотографии не входят в экспорт. Храните файл отдельно от устройства.
       </p>
 
       <div className="flex flex-col gap-2.5">

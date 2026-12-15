@@ -4,12 +4,12 @@
 @theme {
   --font-sans: 'Inter Variable', system-ui, sans-serif;
 
-  --color-board: #111111;
-  --color-surface: #1d1d1d;
-  --color-surface-2: #292929;
+  --color-board: #101113;
+  --color-surface: #1c1e21;
+  --color-surface-2: #2b2e32;
   --color-chalk: #ffffff;
   --color-accent: #D4FF00;
-  --color-muted: #a3a3a3;
+  --color-muted: #93979e;
   --color-danger: #ff5d5d;
 
   --color-track-metcon: #D4FF00;
@@ -57,7 +57,7 @@ button {
 /* 45REP design system: separate action fills from readable accent text. */
 :root[data-theme="light"] {
   color-scheme: light;
-  --color-board: #f8f6f1;
+  --color-board: #f5f4f0;
   --color-surface: #ffffff;
   --color-surface-2: #eae8e2;
   --color-chalk: #151515;
@@ -74,8 +74,8 @@ button {
 :root[data-theme="light"] [class*="ring-white/"] { --tw-ring-color: #bdbab1; }
 :root[data-theme="light"] [class*="bg-white/5"] { background-color: #eae8e2; }
 h1,h2,h3 { letter-spacing: -.025em; }
-h1 { font-weight: 900; line-height: 1.15; }
-h2 { font-weight: 800; }
+h1 { font-weight: 750; line-height: 1.15; }
+h2 { font-weight: 700; }
 input,textarea,select,button { font-family: inherit; }
 button, input, select { font-variant-numeric: tabular-nums; }
 button { min-height: 36px; }
@@ -87,3 +87,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 :root[data-theme="light"] .bg-accent.text-board\/70 {color:#383c25;}
 :root[data-theme="light"] .bg-board\/95 {background-color:color-mix(in srgb,var(--color-board) 95%,transparent);}
+
+.brand-numerals{fill:#D4FF00}:root[data-theme="light"] .brand-numerals{fill:#151515}
+:root[data-theme="light"] .text-white\/20{color:#777a70}
+:root[data-theme="light"] .bg-accent\/10{background-color:#e9efcb}

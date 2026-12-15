@@ -2,11 +2,11 @@ import { NavLink } from 'react-router-dom';
 import { IconBoard, IconHistory, IconTrophy, IconStats, IconPlus } from './Icons';
 
 const items = [
-  { to: '/', label: 'Доска', icon: IconBoard },
+  { to: '/', label: 'Сегодня', icon: IconBoard },
   { to: '/history', label: 'История', icon: IconHistory },
   { to: '/log', label: '', icon: IconPlus, central: true },
   { to: '/records', label: 'Рекорды', icon: IconTrophy },
-  { to: '/stats', label: 'Статистика', icon: IconStats },
+  { to: '/stats', label: 'Аналитика', icon: IconStats },
 ];
 
 export function BottomNav() {
@@ -29,8 +29,8 @@ export function BottomNav() {
               to={to}
               end={to === '/'}
               className={({ isActive }) =>
-                `flex min-w-0 flex-col items-center gap-1 py-3 text-[10px] font-bold tracking-tight ${
-                  isActive ? 'text-chalk' : 'text-muted'
+                `flex min-w-0 flex-col items-center gap-1 py-3 text-[10px] font-semibold tracking-tight ${
+                  isActive ? 'text-accent' : 'text-muted'
                 }`
               }
             >

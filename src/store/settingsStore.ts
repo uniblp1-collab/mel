@@ -14,7 +14,8 @@ const defaultSettings: Settings = {
   id: 'main',
   units: 'kg',
   sex: 'male',
-  theme: 'light',
+  theme: 'system',
+  weeklyGoal: 3,
   targetWeightKg: null,
 };
 
@@ -23,7 +24,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   loaded: false,
   load: async () => {
     const s = await db.settings.get('main');
-    set({ settings: s ?? defaultSettings, loaded: true });
+    set({ settings: { ...defaultSettings, ...s }, loaded: true });
   },
   update: async (patch) => {
     const next = { ...get().settings, ...patch };

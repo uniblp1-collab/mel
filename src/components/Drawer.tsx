@@ -47,7 +47,7 @@ export function Drawer({ open, onClose }: DrawerProps) {
               className={({ isActive }) =>
                 `flex items-center gap-3 rounded-xl px-4 py-3 text-[15px] font-semibold transition-colors ${
                   isActive
-                    ? 'bg-accent/10 text-accent [filter:drop-shadow(0_0_6px_rgba(198,255,61,0.55))]'
+                    ? 'bg-accent/10 text-accent'
                     : 'text-chalk'
                 }`
               }

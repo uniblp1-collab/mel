@@ -25,10 +25,10 @@ import { ExportScreen } from './screens/ExportScreen';
 import { SearchScreen } from './screens/SearchScreen';
 
 const TITLES: Record<string, string> = {
-  '/': 'Доска',
+  '/': 'Сегодня',
   '/history': 'История',
   '/records': 'Рекорды',
-  '/stats': 'Статистика',
+  '/stats': 'Аналитика',
 };
 
 function ScreenLayout({ onMenu }: { onMenu: () => void }) {
@@ -66,7 +66,11 @@ function ScreenLayout({ onMenu }: { onMenu: () => void }) {
 
 export default function App() {
   const theme = useSettingsStore(s => s.settings.theme);
-  useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
+  useEffect(() => {
+    const media=window.matchMedia('(prefers-color-scheme: dark)');
+    const apply=()=>{const effective=theme==='system'?(media.matches?'dark':'light'):theme;document.documentElement.dataset.theme=effective;document.querySelector('meta[name="theme-color"]')?.setAttribute('content',effective==='dark'?'#101113':'#f5f4f0');};
+    apply();media.addEventListener('change',apply);return()=>media.removeEventListener('change',apply);
+  }, [theme]);
   const [ready, setReady] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const loadSettings = useSettingsStore((s) => s.load);

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { db } from '../db/db';
 import { useWods, useMemberships } from '../lib/hooks';
 import { activeMemberships } from '../lib/membership';
@@ -26,17 +26,20 @@ export function LogScreen() {
   const navigate = useNavigate();
   const { id } = useParams();
   const isEdit = Boolean(id);
+  const [params]=useSearchParams();
+  const repeat=params.get('repeat');
+  const pickedDate=params.get('date');
   const wods = useWods();
   const memberships = useMemberships();
   const active = activeMemberships(memberships ?? [])[0] ?? null;
 
-  const [pickerOpen, setPickerOpen] = useState(!isEdit);
+  const [pickerOpen, setPickerOpen] = useState(!isEdit && !repeat);
   const [movementPickerOpen, setMovementPickerOpen] = useState(false);
   const [selectedWod, setSelectedWod] = useState<Wod | null>(null);
   const [customName, setCustomName] = useState<string | null>(null);
   const [movements, setMovements] = useState<WorkoutMovement[]>([]);
   const [format, setFormat] = useState<WodFormat>('ForTime');
-  const [date, setDate] = useState(todayISO());
+  const [date, setDate] = useState(pickedDate && /^\d{4}-\d{2}-\d{2}$/.test(pickedDate)?pickedDate:todayISO());
   const [result, setResult] = useState<Result>({});
   const [scaling, setScaling] = useState<Scaling>('rx');
   const [rpe, setRpe] = useState<number | null>(null);
@@ -81,6 +84,12 @@ export function LogScreen() {
     })();
   }, [id, isEdit]);
 
+  useEffect(()=>{
+    if(isEdit||!repeat)return;
+    let cancelled=false;
+    void (async()=>{const w=await db.workouts.get(repeat);if(cancelled)return;if(!w||w.deleted){setPickerOpen(true);setLoaded(true);return;}const wod=w.wodId?await db.wods.get(w.wodId):null;if(cancelled)return;setSelectedWod(wod??null);setCustomName(w.customName??(wod?null:'Комплекс'));setMovements(w.movements??[]);setFormat(w.format);setScaling(w.scaling);setTrack(w.track);setResult({});setLoaded(true);})();
+    return()=>{cancelled=true};
+  },[isEdit,repeat]);
   function handlePick(wod: Wod) {
     setSelectedWod(wod);
     setCustomName(null);
