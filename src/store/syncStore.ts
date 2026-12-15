@@ -1,9 +1,12 @@
 import { create } from 'zustand';
 import { db } from '../db/db';
-import { getToken, clearToken, isExpiringSoon } from '../lib/sync/token';
-import { stat, pull, push, SyncHttpError } from '../lib/sync/yandexDisk';
+import { getToken, clearToken, saveToken, isExpiringSoon } from '../lib/sync/token';
+import { stat, pull, push, SyncHttpError } from '../lib/sync/googleDrive';
 import { mergeRemoteIntoLocal, SyncFormatError } from '../lib/sync/syncFile';
-import { YANDEX_CLIENT_ID, YANDEX_OAUTH_URL, authRedirectUri, isSyncConfigured } from '../lib/sync/config';
+import { isSyncConfigured } from '../lib/sync/config';
+
+import { connectGoogle, revokeGoogle } from '../lib/sync/googleAuth';
+import { useSettingsStore } from './settingsStore';
 
 export type SyncStatus = 'disconnected' | 'synced' | 'dirty' | 'syncing' | 'error';
 
@@ -50,28 +53,12 @@ export const useSyncStore = create<SyncState>((set, get) => ({
   },
 
   beginConnect: () => {
-    if (!isSyncConfigured()) {
-      set({
-        status: 'error',
-        errorText:
-          'Синхронизация не настроена в этой сборке: не задан ClientID Яндекс OAuth. См. docs/user-guide.md.',
-      });
-      return;
-    }
-    const state = crypto.randomUUID();
-    sessionStorage.setItem('yandex_oauth_state', state);
-    const params = new URLSearchParams({
-      response_type: 'token',
-      client_id: YANDEX_CLIENT_ID,
-      redirect_uri: authRedirectUri(),
-      scope: 'cloud_api:disk.app_folder',
-      state,
-      force_confirm: 'yes',
-    });
-    window.location.href = `${YANDEX_OAUTH_URL}?${params.toString()}`;
+    if (!isSyncConfigured()) { set({status:'error',errorText:'Не задан Google OAuth Client ID.'}); return; }
+    void (async()=>{try{const g=await connectGoogle();await saveToken(g.token,g.expires);set({status:'dirty',expiringSoon:false,errorText:null});await get().syncNow();}catch(e){set({status:'error',errorText:e instanceof Error?e.message:'Не удалось подключить Google Drive'});}})();
   },
 
   disconnect: async () => {
+    const current = await getToken(); if (current) revokeGoogle(current.accessToken);
     await clearToken(); // локальные данные и файл на Диске не трогаем (SR-6)
     set({ status: 'disconnected', errorText: null, expiringSoon: false });
   },
@@ -89,6 +76,7 @@ export const useSyncStore = create<SyncState>((set, get) => ({
     const silent = opts?.silent ?? false;
     const token = await getToken();
     if (!token) return; // тихо пропускаем без токена (SR-20)
+    if (Date.parse(token.expiresAt) <= Date.now()) { await clearToken(); set({status:'error',errorText:'Доступ Google истёк. Подключите заново'}); return; }
     if (!navigator.onLine) {
       if (!silent) set({ errorText: 'Нет сети. Данные сохранены на устройстве и отправятся позже' });
       return;
@@ -108,13 +96,14 @@ export const useSyncStore = create<SyncState>((set, get) => ({
         const rev1 = await stat(token.accessToken);
         const remote = await pull(token.accessToken);
         const merged = await mergeRemoteIntoLocal(remote, deviceId);
+        await useSettingsStore.getState().load();
         const rev2 = await stat(token.accessToken);
         if ((rev1?.revision ?? null) === (rev2?.revision ?? null)) {
           await push(token.accessToken, merged);
           const nowIso = new Date().toISOString();
           const meta = await db.syncMeta.get('main');
           if (meta) await db.syncMeta.put({ ...meta, lastSyncedAt: nowIso });
-          set({ status: 'synced', lastSyncedAt: nowIso, errorText: null });
+          set({ status: 'synced', lastSyncedAt: nowIso, errorText: null, expiringSoon: isExpiringSoon(token) });
           syncing = false;
           return;
         }

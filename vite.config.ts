@@ -11,15 +11,15 @@ export default defineConfig({
       includeAssets: ['icon-mask.svg', 'apple-touch-icon.png', 'auth.html'],
       manifest: {
         id: '.',
-        name: 'МЕЛ — журнал тренировок',
-        short_name: 'МЕЛ',
+        name: '45REP — журнал тренировок',
+        short_name: '45REP',
         description: 'Персональный журнал тренировок функционального фитнеса',
         lang: 'ru',
         start_url: '.',
         scope: '.',
         display: 'standalone',
-        background_color: '#12141a',
-        theme_color: '#12141a',
+        background_color: '#111111',
+        theme_color: '#111111',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -31,7 +31,7 @@ export default defineConfig({
         navigateFallback: 'index.html',
         // auth.html обслуживается напрямую, не через SPA-фолбэк; запросы к API
         // Яндекса не перехватываются и не кэшируются (addendum §4).
-        navigateFallbackDenylist: [/auth\.html/, /oauth\.yandex\.ru/, /cloud-api\.yandex\.net/],
+        navigateFallbackDenylist: [/auth\.html/, /accounts\.google\.com/, /googleapis\.com/],
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {

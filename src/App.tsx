@@ -33,7 +33,7 @@ const TITLES: Record<string, string> = {
 
 function ScreenLayout({ onMenu }: { onMenu: () => void }) {
   const location = useLocation();
-  const title = TITLES[location.pathname] ?? 'МЕЛ';
+  const title = TITLES[location.pathname] ?? '45REP';
   const showChrome = Object.keys(TITLES).includes(location.pathname);
 
   return (
@@ -65,6 +65,8 @@ function ScreenLayout({ onMenu }: { onMenu: () => void }) {
 }
 
 export default function App() {
+  const theme = useSettingsStore(s => s.settings.theme);
+  useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
   const [ready, setReady] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const loadSettings = useSettingsStore((s) => s.load);

@@ -81,7 +81,7 @@ export function downloadFile(filename: string, content: string, mime: string) {
 
 export async function exportJSON(): Promise<void> {
   const payload = await buildExportPayload();
-  downloadFile(`mel-export-${payload.exportedAt.slice(0, 10)}.json`, JSON.stringify(payload, null, 2), 'application/json');
+  downloadFile(`45rep-export-${payload.exportedAt.slice(0, 10)}.json`, JSON.stringify(payload, null, 2), 'application/json');
 }
 
 function csvEscape(v: unknown): string {
@@ -123,7 +123,7 @@ export async function exportCSV(): Promise<void> {
     w.notes,
   ]);
   const csv = [headers, ...rows].map((r) => r.map(csvEscape).join(',')).join('\n');
-  downloadFile(`mel-workouts-${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv');
+  downloadFile(`45rep-workouts-${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv');
 }
 
 // Достраивает синхро-поля для записей из старого экспорта (version 1).

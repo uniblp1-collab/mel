@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { notifyDataChanged } from '../store/syncStore';
 import { db } from '../db/db';
 import type { LevelConfig, LevelStep } from '../types';
 import { IconClose, IconPlus, IconTrash } from './Icons';
@@ -27,6 +28,7 @@ export function LadderEditor({ config, onClose }: { config: LevelConfig; onClose
       baselineCount: Math.max(0, Number(baseline) || 0),
       ladder: cleaned,
     });
+    notifyDataChanged();
     onClose();
   }
 
@@ -52,7 +54,7 @@ export function LadderEditor({ config, onClose }: { config: LevelConfig; onClose
             className="tabular w-full rounded-xl bg-board px-3.5 py-2.5 text-[16px] font-bold text-chalk outline-none"
           />
           <span className="text-[11px] text-muted">
-            Если число в МЕЛ разошлось с доской зала — поправьте здесь, счётчик пересчитается сам.
+            Если число в 45REP разошлось с доской зала — поправьте здесь, счётчик пересчитается сам.
           </span>
         </label>
 

@@ -1,5 +1,5 @@
 import { db } from '../../db/db';
-import type { Workout, Wod, OneRepMax, BodyWeight, Membership, Attendance, Reminder, Syncable } from '../../types';
+import type { Workout, Wod, OneRepMax, BodyWeight, Membership, Attendance, Reminder, Syncable, Settings, LevelConfig } from '../../types';
 import { SYNC_SCHEMA_VERSION } from './config';
 import { recomputeAllPRs } from '../pr';
 
@@ -16,11 +16,13 @@ export interface SyncFile {
   memberships?: Membership[];
   attendances?: Attendance[];
   reminders?: Reminder[];
+  settings?: Settings;
+  levelConfig?: LevelConfig;
 }
 
 /** Собирает полный файл журнала (включая tombstones) — общий формат для синхро и экспорта. */
 export async function buildSyncFile(deviceId: string): Promise<SyncFile> {
-  const [workouts, wods, oneRepMaxes, bodyWeights, memberships, attendances, reminders] = await Promise.all([
+  const [workouts, wods, oneRepMaxes, bodyWeights, memberships, attendances, reminders, settings, levelConfig] = await Promise.all([
     db.workouts.toArray(),
     db.wods.toArray(),
     db.oneRepMaxes.toArray(),
@@ -28,6 +30,8 @@ export async function buildSyncFile(deviceId: string): Promise<SyncFile> {
     db.memberships.toArray(),
     db.attendances.toArray(),
     db.reminders.toArray(),
+    db.settings.get('main'),
+    db.levelConfig.get('main'),
   ]);
   return {
     schema: SYNC_SCHEMA_VERSION,
@@ -40,6 +44,8 @@ export async function buildSyncFile(deviceId: string): Promise<SyncFile> {
     memberships,
     attendances,
     reminders,
+    settings,
+    levelConfig,
   };
 }
 
@@ -65,7 +71,7 @@ function isValidFile(data: unknown): data is SyncFile {
   if (!data || typeof data !== 'object') return false;
   const f = data as Partial<SyncFile>;
   return (
-    typeof f.schema === 'number' &&
+    f.schema === SYNC_SCHEMA_VERSION &&
     Array.isArray(f.workouts) &&
     Array.isArray(f.wods) &&
     Array.isArray(f.oneRepMaxes) &&
@@ -102,9 +108,13 @@ export async function mergeRemoteIntoLocal(remote: unknown, deviceId: string): P
   );
   const mergedReminders = pruneTombstones(mergeById(local.reminders ?? [], remoteFile?.reminders ?? []), nowMs);
 
+  // Settings/levels have no per-record timestamps: prefer existing local values; restore on a fresh device.
+  const firstRestore = !(await db.syncMeta.get('main'))?.lastSyncedAt && local.workouts.length === 0 && (local.memberships?.length ?? 0) === 0;
+  const settings = firstRestore ? remoteFile?.settings ?? local.settings : local.settings ?? remoteFile?.settings;
+  const levelConfig = firstRestore ? remoteFile?.levelConfig ?? local.levelConfig : local.levelConfig ?? remoteFile?.levelConfig;
   await db.transaction(
     'rw',
-    [db.workouts, db.wods, db.oneRepMaxes, db.bodyWeights, db.memberships, db.attendances, db.reminders],
+    [db.workouts, db.wods, db.oneRepMaxes, db.bodyWeights, db.memberships, db.attendances, db.reminders, db.settings, db.levelConfig],
     async () => {
       await db.workouts.bulkPut(mergedWorkouts);
       await db.wods.bulkPut(mergedWods);
@@ -113,6 +123,8 @@ export async function mergeRemoteIntoLocal(remote: unknown, deviceId: string): P
       await db.memberships.bulkPut(mergedMemberships);
       await db.attendances.bulkPut(mergedAttendances);
       await db.reminders.bulkPut(mergedReminders);
+      if (settings) await db.settings.put(settings);
+      if (levelConfig) await db.levelConfig.put(levelConfig);
     },
   );
 
@@ -130,5 +142,7 @@ export async function mergeRemoteIntoLocal(remote: unknown, deviceId: string): P
     memberships: mergedMemberships,
     attendances: mergedAttendances,
     reminders: mergedReminders,
+    settings,
+    levelConfig,
   };
 }

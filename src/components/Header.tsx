@@ -1,3 +1,4 @@
+import { MelWordmark } from './Logo';
 import { useNavigate } from 'react-router-dom';
 import { IconMenu, IconSearch, IconCloudCheck, IconCloudAlert, IconSyncSpin } from './Icons';
 import { useSyncStore } from '../store/syncStore';
@@ -55,7 +56,7 @@ export function Header({ title, onMenu }: HeaderProps) {
       <button onClick={onMenu} className="p-1.5 text-chalk" aria-label="Меню">
         <IconMenu size={24} />
       </button>
-      <h1 className="text-[15px] font-bold tracking-wide text-chalk">{title}</h1>
+      <div className="flex flex-col items-center"><MelWordmark className="h-7 w-auto text-chalk"/><h1 className="text-[12px] font-bold text-muted">{title}</h1></div>
       <div className="flex items-center gap-0.5">
         <SyncIndicator />
         <button onClick={() => navigate('/search')} className="p-1.5 text-chalk" aria-label="Поиск">
