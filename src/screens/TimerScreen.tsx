@@ -17,6 +17,7 @@ const MODES: { value: Mode; label: string }[] = [
 ];
 
 const PREP_SEC = 10;
+const EMPTY_HISTORY: TimerRecord[] = [];
 
 function fmt(totalSec: number): string {
   const s = Math.max(0, Math.floor(totalSec + 0.0001));
@@ -27,7 +28,7 @@ function fmt(totalSec: number): string {
 export function TimerScreen() {
   const navigate = useNavigate();
 
-  const history=useSettingsStore(s=>s.settings.timerHistory??[]);
+  const history=useSettingsStore(s=>s.settings.timerHistory??EMPTY_HISTORY);
   const updateSettings=useSettingsStore(s=>s.update);
   const [large,setLarge]=useState(false);
   const [saved,setSaved]=useState(false);
