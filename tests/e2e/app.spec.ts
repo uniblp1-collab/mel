@@ -96,3 +96,61 @@ test('new profile and attendance',async ({page})=>{
   await expect(page.getByText('1 / 3')).toBeVisible();
 });
 
+test('pause survives navigation and reload',async ({page})=>{
+  await go(page,'timer');
+  await click(page,'For Time');
+  await click(page,'Отсчёт 10 секунд перед стартом');
+  await click(page,'Старт');
+  await click(page,'Пауза');
+  await go(page,'history');
+  await expect(page.getByText('История').first()).toBeVisible();
+  await go(page,'timer');
+  await page.reload();
+  await expect(page.getByText('Продолжить')).toBeVisible();
+});
+
+
+for(const [mode,seconds,format,plan] of [
+  ['For Time',65,'ForTime','1:05'], ['AMRAP',720,'AMRAP','12:00'],
+  ['EMOM',600,'EMOM','10 × 60'], ['Tabata',230,'Other','8 × 20'],
+] as const) {
+  test('timer '+mode, async ({page})=>{
+    await page.clock.install();
+    await page.setViewportSize({width:844,height:390});
+    await go(page,'timer');
+    await click(page,mode);
+    await click(page,'Отсчёт 10 секунд перед стартом');
+    await click(page,'Старт');
+    await expect(page.locator('.timer-digits')).toBeVisible();
+    await go(page,'history');
+    await page.clock.fastForward((seconds-2)*1000);
+    await go(page,'timer');
+    await expect(page.getByText('Пауза')).toBeVisible();
+    await page.reload();
+    await page.clock.fastForward(2500);
+    if(mode==='For Time') await click(page,'Финиш');
+    await expect(page.getByText(/^Время:/)).toBeVisible();
+    await click(page,'Только в историю таймера');
+    await expect(page.getByText('Время сохранено')).toBeDisabled();
+    await page.reload();
+    await expect(page.getByText('Время сохранено')).toBeDisabled();
+    await click(page,'Записать тренировку');
+    await expect(page.locator('select').first()).toHaveValue(format);
+    await expect(page.locator('textarea')).toHaveValue(new RegExp(plan));
+    await go(page,'timer');
+    await click(page,'Сбросить таймер');
+    await expect(page.getByLabel('Удалить замер')).toHaveCount(1);
+    page.once('dialog',d=>d.accept());
+    await click(page,'Удалить замер');
+    await expect(page.getByLabel('Удалить замер')).toHaveCount(0);
+  });
+}
+test('zero duration and preset',async ({page})=>{
+  await go(page,'timer');
+  page.once('dialog',d=>d.accept('QA preset'));
+  await click(page,'+ Сохранить пресет');
+  for(let i=0;i<12;i++) await page.getByText('−',{exact:true}).first().click();
+  await expect(page.getByText('Старт',{exact:true})).toBeDisabled();
+  await click(page,'QA preset');
+  await expect(page.getByText('Старт',{exact:true})).toBeEnabled();
+});

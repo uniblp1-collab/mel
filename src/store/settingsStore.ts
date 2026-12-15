@@ -19,7 +19,7 @@ const defaultSettings: Settings = {
   targetWeightKg: null,
 };
 
-export const useSettingsStore = create<SettingsState>((set, get) => ({
+export const useSettingsStore = create<SettingsState>((set) => ({
   settings: defaultSettings,
   loaded: false,
   load: async () => {
@@ -27,9 +27,14 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     set({ settings: { ...defaultSettings, ...s }, loaded: true });
   },
   update: async (patch) => {
-    const next = { ...get().settings, ...patch };
+    const next = await db.transaction('rw', db.settings, async () => {
+      const current = await db.settings.get('main');
+      const value = { ...defaultSettings, ...current, ...patch };
+      await db.settings.put(value);
+      return value;
+    });
     set({ settings: next });
-    await db.settings.put(next);
+
     notifyDataChanged();
   },
 }));

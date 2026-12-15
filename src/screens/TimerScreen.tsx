@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IconChevronLeft, IconPlay, IconPause, IconReset } from '../components/Icons';
 import { beep, countdownBeep, goBeep, finalBeep, initAudio, releaseWakeLock, requestWakeLock } from '../lib/timerAudio';
@@ -6,8 +6,7 @@ import { beep, countdownBeep, goBeep, finalBeep, initAudio, releaseWakeLock, req
 import { useSettingsStore } from '../store/settingsStore';
 import type { TimerRecord } from '../types';
 
-type Mode = 'fortime' | 'amrap' | 'emom' | 'tabata';
-type Status = 'idle' | 'running' | 'paused' | 'done';
+import { defaults, duration, elapsed, useTimer, type Mode } from '../store/timerStore';
 
 const MODES: { value: Mode; label: string }[] = [
   { value: 'fortime', label: 'For Time' },
@@ -16,7 +15,7 @@ const MODES: { value: Mode; label: string }[] = [
   { value: 'tabata', label: 'Tabata' },
 ];
 
-const PREP_SEC = 10;
+
 const EMPTY_HISTORY: TimerRecord[] = [];
 
 function fmt(totalSec: number): string {
@@ -30,48 +29,17 @@ export function TimerScreen() {
 
   const history=useSettingsStore(s=>s.settings.timerHistory??EMPTY_HISTORY);
   const updateSettings=useSettingsStore(s=>s.update);
-  const [large,setLarge]=useState(false);
-  const [saved,setSaved]=useState(false);
+  const {session, presets, start: begin, pause, resume: restart, finish, reset: clear} = useTimer();
+  const status = session?.status ?? 'idle';
+  const [config, setConfig] = useState(session?.config ?? defaults);
+  const {mode,prepEnabled,amrapMin,amrapSec,emomInterval,emomRounds,tabWork,tabRest,tabRounds} = config;
+  const totalSec = duration(config);
+  const [large,setLarge] = useState(Boolean(session));
+  const saved = history.some(r => r.id === session?.id);
   const [saving,setSaving]=useState(false);
   const [saveError,setSaveError]=useState('');
-  const [mode, setMode] = useState<Mode>('amrap');
-  const [status, setStatus] = useState<Status>('idle');
-  const [displayMs, setDisplayMs] = useState(0); // отрицательное значение = подготовка
-  const [prepEnabled, setPrepEnabled] = useState(true);
-
-  // Конфигурация режимов
-  const [amrapMin, setAmrapMin] = useState(12);
-  const [amrapSec, setAmrapSec] = useState(0);
-  const [emomInterval, setEmomInterval] = useState(60);
-  const [emomRounds, setEmomRounds] = useState(10);
-  const [tabWork, setTabWork] = useState(20);
-  const [tabRest, setTabRest] = useState(10);
-  const [tabRounds, setTabRounds] = useState(8);
-
-  const runningRef = useRef(false);
-  const rafRef = useRef<number | null>(null);
-  const baseRef = useRef(0); // накопленные мс до текущего отрезка
-  const segStartRef = useRef(0); // performance.now начала отрезка
-  const lastWholeRef = useRef<number>(NaN);
-
-  const totalSec = (() => {
-    switch (mode) {
-      case 'amrap':
-        return amrapMin * 60 + amrapSec;
-      case 'emom':
-        return emomInterval * emomRounds;
-      case 'tabata':
-        return (tabWork + tabRest) * tabRounds;
-      default:
-        return Infinity; // For Time — счёт вверх, стоп вручную
-    }
-  })();
-
-  const stopLoop = useCallback(() => {
-    runningRef.current = false;
-    if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
-    rafRef.current = null;
-  }, []);
+  const [frame,setFrame] = useState(() => elapsed(session));
+  const displayMs = status === 'running' ? frame : elapsed(session);
 
   // Сигналы на границах целых секунд. Отсчёт — громкий «часовой» бип.
   const onSecond = useCallback(
@@ -109,96 +77,75 @@ export function TimerScreen() {
     [mode, totalSec, emomInterval, tabWork, tabRest],
   );
 
-  const finish = useCallback(() => {
-    const elapsed=baseRef.current+(runningRef.current?performance.now()-segStartRef.current:0);
-    stopLoop();
-    baseRef.current=Math.max(0,Number.isFinite(totalSec)?Math.min(elapsed,totalSec*1000):elapsed);
-    setStatus('done');
-    setDisplayMs(baseRef.current);
-    finalBeep();
-    releaseWakeLock();
-  }, [stopLoop, totalSec]);
-
-  const tick = useCallback(() => {
-    const now = performance.now();
-    const ms = baseRef.current + (now - segStartRef.current);
-    const sec = ms / 1000;
-    const whole = Math.floor(sec);
-    if (Number.isNaN(lastWholeRef.current)) lastWholeRef.current = whole - 1;
-    for (let w = Math.max(lastWholeRef.current + 1,whole-1); w <= whole; w++) onSecond(w);
-    lastWholeRef.current = whole;
-
-    if (Number.isFinite(totalSec) && sec >= totalSec) {
-      finish();
-      return;
+  useEffect(() => {
+    if (session?.status !== 'running') return;
+    let last = -Infinity;
+    let raf: number;
+    function tick() {
+      const ms = elapsed(session);
+      if (ms >= totalSec * 1000) {
+        finish();
+        finalBeep();
+        return;
+      }
+      const whole = Math.floor(ms / 1000);
+      if (whole !== last) onSecond(whole);
+      last = whole;
+      setFrame(ms);
+      raf = requestAnimationFrame(tick);
     }
-    setDisplayMs(ms);
-    if (runningRef.current) rafRef.current = requestAnimationFrame(tick);
-  }, [onSecond, totalSec, finish]);
+    const wake = () => {
+      if (document.visibilityState === 'visible') void requestWakeLock();
+    };
+    wake();
+    document.addEventListener('visibilitychange',wake);
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener('visibilitychange',wake);
+      releaseWakeLock();
+    };
+  },[session,finish,onSecond,totalSec]);
 
-  const start = useCallback(() => {
-    if(totalSec===0)return;
-    setSaved(false);setSaveError('');setLarge(true);
+  function start() {
+    if (totalSec <= 0) return;
     initAudio();
-    void requestWakeLock();
-    baseRef.current = prepEnabled ? -PREP_SEC * 1000 : 0;
-    lastWholeRef.current = NaN;
-    segStartRef.current = performance.now();
-    runningRef.current = true;
-    setStatus('running');
-    rafRef.current = requestAnimationFrame(tick);
-  }, [prepEnabled, tick,totalSec]);
-
-  const pause = useCallback(() => {
-    const now = performance.now();
-    baseRef.current = baseRef.current + (now - segStartRef.current);
-    stopLoop();
-    setDisplayMs(baseRef.current);
-    setStatus('paused');
-    releaseWakeLock();
-  }, [stopLoop]);
-
-  const resume = useCallback(() => {
+    setFrame(prepEnabled ? -10000 : 0);
+    setSaveError('');
+    setLarge(true);
+    begin(config);
+  }
+  function resume() {
     initAudio();
-    void requestWakeLock();
-    segStartRef.current = performance.now();
-    runningRef.current = true;
-    setStatus('running');
-    rafRef.current = requestAnimationFrame(tick);
-  }, [tick]);
-
-  const reset = useCallback(() => {
-    stopLoop();
-    baseRef.current = 0;
-    lastWholeRef.current = NaN;
-    setDisplayMs(0);
-    setStatus('idle');
-    setLarge(false);setSaved(false);setSaveError('');
-    releaseWakeLock();
-  }, [stopLoop]);
-
-  useEffect(() => () => {
-    stopLoop();
-    releaseWakeLock();
-  }, [stopLoop]);
-
-  useEffect(()=>{
-    if(status!=='running')return;
-    const wake=()=>{if(document.visibilityState==='visible')void requestWakeLock();};
-    document.addEventListener('visibilitychange',wake);return()=>document.removeEventListener('visibilitychange',wake);
-  },[status]);
+    setFrame(elapsed(session));
+    restart();
+  }
+  function reset() {
+    clear();
+    setLarge(false);
+    setSaveError('');
+  }
+  function savePreset() {
+    const name = prompt('Название пресета')?.trim();
+    if (!name) return;
+    if (presets.some(p=>p.name===name) && !confirm('Заменить пресет?')) return;
+    useTimer.setState({presets:[{name,config},...presets.filter(p=>p.name!==name)]});
+  }
   async function saveResult(){
-    if(saved||saving||status!=='done')return;
+    if(!session||saved||saving||status!=='done')return;
     setSaving(true);setSaveError('');
     try{
-      const record:TimerRecord={id:crypto.randomUUID(),date:new Date().toISOString(),mode,seconds:Math.max(0,Math.floor(displayMs/1000)),plannedSeconds:Number.isFinite(totalSec)?totalSec:null,intervalSeconds:mode==='emom'?emomInterval:undefined,rounds:mode==='emom'?emomRounds:mode==='tabata'?tabRounds:undefined,workSeconds:mode==='tabata'?tabWork:undefined,restSeconds:mode==='tabata'?tabRest:undefined};
-      await updateSettings({timerHistory:[record,...history].slice(0,100)});setSaved(true);
+      const record:TimerRecord={id:session.id,date:new Date().toISOString(),mode,seconds:Math.max(0,Math.floor(displayMs/1000)),plannedSeconds:Number.isFinite(totalSec)?totalSec:null,intervalSeconds:mode==='emom'?emomInterval:undefined,rounds:mode==='emom'?emomRounds:mode==='tabata'?tabRounds:undefined,workSeconds:mode==='tabata'?tabWork:undefined,restSeconds:mode==='tabata'?tabRest:undefined};
+      await updateSettings({timerHistory:[record,...history].slice(0,100)});
     }catch{setSaveError('Не удалось сохранить результат. Повторите попытку.');}finally{setSaving(false);}
   }
   function toJournal(){
     const elapsed=Math.max(0,Math.floor(displayMs/1000));
     const format=mode==='fortime'?'ForTime':mode==='amrap'?'AMRAP':mode==='emom'?'EMOM':'Other';
-    navigate('/log?timerFormat='+format+'&timerSeconds='+elapsed+'&timerMode='+mode);
+    const plan = mode==='emom' ? emomRounds+' × '+emomInterval+' с'
+      : mode==='tabata' ? tabRounds+' × '+tabWork+' с / '+tabRest+' с'
+      : mode==='amrap' ? fmt(totalSec) : '';
+    navigate('/log?'+new URLSearchParams({timerFormat:format,timerSeconds:String(elapsed),timerMode:mode,plan}));
   }
   const active = status === 'running' || status === 'paused';
   const sec = displayMs / 1000;
@@ -239,7 +186,7 @@ export function TimerScreen() {
   const wall=large&&(active||status==='done');
   return (
     <div className={wall?'timer-wall':'flex min-h-[100dvh] flex-col px-4 pb-8 pt-[calc(env(safe-area-inset-top)+14px)]'}>
-      <button onClick={() => {if(wall){setLarge(false);return;}if(active&&!confirm("Остановить таймер и выйти?"))return; if(window.history.state?.idx>0)navigate(-1);else navigate("/");}} className={wall?"timer-exit":"screen-back mb-3 flex items-center gap-1 text-[13px] font-semibold text-muted"}>
+      <button onClick={() => {if(wall){setLarge(false);return;} if(window.history.state?.idx>0)navigate(-1);else navigate("/");}} className={wall?"timer-exit":"screen-back mb-3 flex items-center gap-1 text-[13px] font-semibold text-muted"}>
         <IconChevronLeft size={16} />
         {wall?'Свернуть':'Назад'}
       </button>
@@ -251,7 +198,7 @@ export function TimerScreen() {
           {MODES.map((m) => (
             <button
               key={m.value}
-              onClick={() => setMode(m.value)}
+              onClick={() => setConfig({...config, mode:m.value})}
               className={`flex-1 rounded-xl py-2.5 text-[13px] font-bold ${
                 mode === m.value ? 'bg-accent text-board' : 'bg-surface text-muted'
               }`}
@@ -282,34 +229,42 @@ export function TimerScreen() {
         <div className="mt-5">
           {mode === 'amrap' && (
             <Row label="Длительность">
-              <Stepper value={amrapMin} onChange={setAmrapMin} min={0} max={99} suffix="мин" />
-              <Stepper value={amrapSec} onChange={setAmrapSec} min={0} max={59} step={5} suffix="сек" />
+              <Stepper value={amrapMin} onChange={v=>setConfig({...config,amrapMin:v})} min={0} max={99} suffix="мин" />
+              <Stepper value={amrapSec} onChange={v=>setConfig({...config,amrapSec:v})} min={0} max={59} step={5} suffix="сек" />
             </Row>
           )}
           {mode === 'emom' && (
             <>
               <Row label="Интервал">
-                <Stepper value={emomInterval} onChange={setEmomInterval} min={10} max={300} step={5} suffix="сек" />
+                <Stepper value={emomInterval} onChange={v=>setConfig({...config,emomInterval:v})} min={10} max={300} step={5} suffix="сек" />
               </Row>
               <Row label="Раундов">
-                <Stepper value={emomRounds} onChange={setEmomRounds} min={1} max={60} suffix="×" />
+                <Stepper value={emomRounds} onChange={v=>setConfig({...config,emomRounds:v})} min={1} max={60} suffix="×" />
               </Row>
             </>
           )}
           {mode === 'tabata' && (
             <>
               <Row label="Работа / отдых">
-                <Stepper value={tabWork} onChange={setTabWork} min={5} max={120} step={5} suffix="сек" />
-                <Stepper value={tabRest} onChange={setTabRest} min={5} max={120} step={5} suffix="сек" />
+                <Stepper value={tabWork} onChange={v=>setConfig({...config,tabWork:v})} min={5} max={120} step={5} suffix="сек" />
+                <Stepper value={tabRest} onChange={v=>setConfig({...config,tabRest:v})} min={5} max={120} step={5} suffix="сек" />
               </Row>
               <Row label="Раундов">
-                <Stepper value={tabRounds} onChange={setTabRounds} min={1} max={30} suffix="×" />
+                <Stepper value={tabRounds} onChange={v=>setConfig({...config,tabRounds:v})} min={1} max={30} suffix="×" />
               </Row>
             </>
           )}
 
+          {mode==='tabata' && <p className="text-sm text-muted">Финиш сразу после последней работы · {fmt(totalSec)}</p>}
+          <div className="flex flex-wrap gap-2">
+            {presets.map(p=><div key={p.name} className="flex rounded-xl bg-surface">
+              <button className="max-w-48 truncate p-3" onClick={()=>setConfig(p.config)}>{p.name}</button>
+              <button className="px-3" aria-label={'Удалить пресет '+p.name} onClick={()=>useTimer.setState({presets:presets.filter(x=>x!==p)})}>×</button>
+            </div>)}
+            <button disabled={!totalSec} className="p-3 text-accent" onClick={savePreset}>+ Сохранить пресет</button>
+          </div>
           <button
-            onClick={() => setPrepEnabled((v) => !v)}
+            onClick={() => setConfig({...config,prepEnabled:!prepEnabled})}
             className="mt-2 flex w-full items-center justify-between rounded-xl bg-surface px-4 py-3"
           >
             <span className="text-[14px] font-semibold text-chalk">Отсчёт 10 секунд перед стартом</span>
@@ -361,7 +316,7 @@ export function TimerScreen() {
         )}
         {active && sec>=0 && (
           <button
-            onClick={finish}
+            onClick={()=>{finish();finalBeep();}}
             className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-accent py-4 text-[16px] font-extrabold text-board"
           >
             Финиш

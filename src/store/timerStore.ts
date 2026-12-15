@@ -1,0 +1,70 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import type { TimerRecord } from '../types';
+
+export type Mode = TimerRecord['mode'];
+export const defaults = {
+  mode: 'amrap' as Mode, prepEnabled: true, amrapMin: 12, amrapSec: 0,
+  emomInterval: 60, emomRounds: 10, tabWork: 20, tabRest: 10, tabRounds: 8,
+};
+type Config = typeof defaults;
+interface Session {
+  id: string;
+  status: 'running' | 'paused' | 'done';
+  base: number;
+  startedAt: number;
+  config: Config;
+}
+
+export function elapsed(s: Session | null) {
+  if (!s) return 0;
+  return s.base + (s.status === 'running' ? Math.max(0, Date.now() - s.startedAt) : 0);
+}
+
+export function duration(c: Config) {
+  switch (c.mode) {
+    case 'amrap': return c.amrapMin * 60 + c.amrapSec;
+    case 'emom': return c.emomInterval * c.emomRounds;
+    case 'tabata': return (c.tabWork + c.tabRest) * c.tabRounds - c.tabRest;
+    default: return Infinity;
+  }
+}
+
+interface TimerState {
+  session: Session | null;
+  presets: {name: string; config: Config}[];
+  start: (config: Config) => void;
+  pause: () => void;
+  resume: () => void;
+  finish: () => void;
+  reset: () => void;
+}
+
+// Persist transitions only. Frames never increment or write the clock.
+export const useTimer = create<TimerState>()(persist((set,get) => ({
+  session: null,
+  presets: [],
+  start(config) {
+    if (get().session || duration(config) <= 0) return;
+    set({session: {id: crypto.randomUUID(), config, status: 'running',
+      base: config.prepEnabled ? -10000 : 0, startedAt: Date.now()}});
+  },
+  pause() {
+    const s = get().session;
+    if (s?.status !== 'running') return;
+    const base = elapsed(s);
+    if (base >= duration(s.config)*1000) return get().finish();
+    set({session: {...s, status:'paused', base}});
+  },
+  resume() {
+    const s = get().session;
+    if (s?.status === 'paused') set({session:{...s,status:'running',startedAt:Date.now()}});
+  },
+  finish() {
+    const s = get().session;
+    if (!s || s.status === 'done') return;
+    const base = Math.max(0, Math.min(elapsed(s),duration(s.config)*1000));
+    set({session:{...s, status:'done', base}});
+  },
+  reset: () => set({session:null}),
+}), {name:'45rep-timer-v1'}));

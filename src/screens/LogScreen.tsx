@@ -44,10 +44,10 @@ export function LogScreen() {
   const [movements, setMovements] = useState<WorkoutMovement[]>([]);
   const [format, setFormat] = useState<WodFormat>(fromTimer?timerFormat as WodFormat:'ForTime');
   const [date, setDate] = useState(pickedDate && /^\d{4}-\d{2}-\d{2}$/.test(pickedDate)?pickedDate:todayISO());
-  const [result, setResult] = useState<Result>(fromTimer?(timerFormat==='EMOM'?{emomMinutes:Math.floor(timerSeconds/60)}:timerFormat==='AMRAP'?{}:{timeSeconds:timerSeconds}):{});
+  const [result, setResult] = useState<Result>(fromTimer?(timerFormat==='EMOM'?{emomMinutes:Math.floor(timerSeconds/60)}:timerFormat==='AMRAP'||timerFormat==='Other'?{}:{timeSeconds:timerSeconds}):{});
   const [scaling, setScaling] = useState<Scaling>('rx');
   const [rpe, setRpe] = useState<number | null>(null);
-  const [notes, setNotes] = useState(fromTimer?'Время таймера: '+Math.floor(timerSeconds/60)+':'+String(timerSeconds%60).padStart(2,'0'):'');
+  const [notes, setNotes] = useState(fromTimer?'Время таймера: '+Math.floor(timerSeconds/60)+':'+String(timerSeconds%60).padStart(2,'0')+(params.get('plan')?' · План '+params.get('plan'):''):'');
   const [track, setTrack] = useState<TrackTag>('metcon');
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [existingPhotoId, setExistingPhotoId] = useState<string | null>(null);
