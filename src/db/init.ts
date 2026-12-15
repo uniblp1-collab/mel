@@ -20,7 +20,7 @@ export async function initDatabase(): Promise<void> {
       id: 'main',
       units: 'kg',
       sex: 'male',
-      theme: 'dark',
+      theme: 'light',
       targetWeightKg: null,
     };
     await db.settings.add(defaultSettings);

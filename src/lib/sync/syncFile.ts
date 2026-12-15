@@ -109,8 +109,9 @@ export async function mergeRemoteIntoLocal(remote: unknown, deviceId: string): P
   const mergedReminders = pruneTombstones(mergeById(local.reminders ?? [], remoteFile?.reminders ?? []), nowMs);
 
   // Settings/levels have no per-record timestamps: prefer existing local values; restore on a fresh device.
-  const settings = local.settings ?? remoteFile?.settings;
-  const levelConfig = local.levelConfig ?? remoteFile?.levelConfig;
+  const firstRestore = !(await db.syncMeta.get('main'))?.lastSyncedAt && local.workouts.length === 0 && (local.memberships?.length ?? 0) === 0;
+  const settings = firstRestore ? remoteFile?.settings ?? local.settings : local.settings ?? remoteFile?.settings;
+  const levelConfig = firstRestore ? remoteFile?.levelConfig ?? local.levelConfig : local.levelConfig ?? remoteFile?.levelConfig;
   await db.transaction(
     'rw',
     [db.workouts, db.wods, db.oneRepMaxes, db.bodyWeights, db.memberships, db.attendances, db.reminders, db.settings, db.levelConfig],

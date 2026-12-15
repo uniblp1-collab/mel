@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSyncStore } from '../store/syncStore';
 import { isSyncConfigured } from '../lib/sync/config';
-import { IconCloudCheck, IconCloudAlert, IconSyncSpin } from './Icons';
+import { IconCloudCheck, IconSyncSpin } from './Icons';
 
 function relativeTime(iso: string | null): string {
   if (!iso) return 'ещё не синхронизировано';
@@ -69,24 +69,18 @@ export function SyncSection() {
         <div className="rounded-xl bg-surface p-4">
           <div className="flex items-center gap-2">
             {status === 'syncing' && <IconSyncSpin size={18} className="animate-spin text-muted" />}
-            {status === 'error' && <IconCloudAlert size={18} className="text-danger" />}
+            
             {(status === 'synced' || status === 'dirty') && <IconCloudCheck size={18} className="text-accent" />}
             <span className="text-[14px] font-semibold text-chalk">
               {status === 'syncing'
                 ? 'Синхронизация…'
-                : status === 'error'
-                  ? 'Ошибка синхронизации'
-                  : status === 'dirty'
+                : status === 'dirty'
                     ? 'Есть несохранённые изменения'
                     : 'Синхронизировано'}
             </span>
           </div>
 
-          {status === 'error' && errorText ? (
-            <p className="mt-1.5 text-[12px] text-danger">{errorText}</p>
-          ) : (
-            <p className="mt-1.5 text-[12px] text-muted">Обновлено {relativeTime(lastSyncedAt)}</p>
-          )}
+          <p className="mt-1.5 text-[12px] text-muted">Обновлено {relativeTime(lastSyncedAt)}</p>
 
           {expiringSoon && (
             <p className="mt-2 rounded-lg bg-accent/10 p-2 text-[12px] text-accent">

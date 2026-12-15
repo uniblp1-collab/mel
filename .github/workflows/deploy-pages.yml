@@ -23,14 +23,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - run: npm ci
+      - run: node scripts/gen-icons.mjs
+      - run: npm run lint
       - run: npm run build
         env:
-          # Задайте секрет репозитория VITE_YANDEX_CLIENT_ID, чтобы включить
-          # синхронизацию через Яндекс.Диск. Без него сборка работает без синхро.
-          VITE_YANDEX_CLIENT_ID: ${{ secrets.VITE_YANDEX_CLIENT_ID }}
+          VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
       - uses: actions/configure-pages@v5
         with:
           enablement: true

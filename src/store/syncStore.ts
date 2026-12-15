@@ -76,6 +76,7 @@ export const useSyncStore = create<SyncState>((set, get) => ({
     const silent = opts?.silent ?? false;
     const token = await getToken();
     if (!token) return; // тихо пропускаем без токена (SR-20)
+    if (Date.parse(token.expiresAt) <= Date.now()) { await clearToken(); set({status:'error',errorText:'Доступ Google истёк. Подключите заново'}); return; }
     if (!navigator.onLine) {
       if (!silent) set({ errorText: 'Нет сети. Данные сохранены на устройстве и отправятся позже' });
       return;
