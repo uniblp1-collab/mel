@@ -154,3 +154,36 @@ test('zero duration and preset',async ({page})=>{
   await click(page,'QA preset');
   await expect(page.getByText('Старт',{exact:true})).toBeEnabled();
 });
+test('draft survives reload',async ({page})=>{
+  await custom(page,'QA draft');
+  await page.locator('textarea').fill('test note');
+  await page.reload();
+  await click(page,'Продолжить запись');
+  await expect(page.locator('[data-workout-name]')).toHaveValue('QA draft');
+  await expect(page.locator('textarea')).toHaveValue('test note');
+});
+
+test('photo draft, scaling, resume, save and discard', async ({page})=>{
+  await custom(page,'Photo QA');
+  await click(page,'Scaled');
+  await page.getByText('Засчитать как посещение').click();
+  await page.getByLabel('Секунды').fill('37');
+  await page.locator('input[type=file]').setInputFiles('public/icon-192.png');
+  await expect(page.getByText('Черновик сохранён')).toBeVisible();
+  await click(page,'Закрыть');
+  await expect(page.getByText('Тренировки сегодня')).toBeVisible();
+  await go(page,'log');
+  await click(page,'Продолжить запись');
+  await expect(page.getByAltText('Фото результата')).toBeVisible();
+  await expect(page.getByLabel('Секунды')).toHaveValue('37');
+  await expect(page.getByText('Scaled',{exact:true})).toHaveClass(/bg-accent/);
+  await click(page,'Сохранить');
+  await expect(page).toHaveURL(/pr-celebration/);
+  await go(page,'membership');
+  await expect(page.getByText('Посещений для уровня: 0')).toBeVisible();
+  await custom(page,'Discard me');
+  await page.reload();
+  page.once('dialog',d=>d.accept());
+  await click(page,'Удалить черновик');
+  await expect(page.getByText('+ Свой комплекс')).toBeVisible();
+});

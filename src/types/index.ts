@@ -221,3 +221,21 @@ export const ONE_RM_MOVEMENTS = [
 ] as const;
 
 export type OneRmMovement = (typeof ONE_RM_MOVEMENTS)[number];
+
+export interface LogDraft {
+  id: string;
+  selectedWod: Wod | null;
+  customName: string | null;
+  movements: WorkoutMovement[];
+  format: WodFormat;
+  date: string;
+  result: Result;
+  scaling: Scaling;
+  rpe: number | null;
+  notes: string;
+  track: TrackTag;
+  photoFile: File | null;
+  existingPhotoId: string | null;
+  existingMembershipId: string | null;
+  countsAsTraining: boolean;
+}

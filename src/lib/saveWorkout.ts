@@ -77,7 +77,6 @@ export async function saveWorkout(draft: WorkoutDraft): Promise<Workout> {
   }
 
   await db.workouts.put(candidate);
-  notifyDataChanged();
   return candidate;
 }
 

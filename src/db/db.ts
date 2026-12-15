@@ -13,6 +13,7 @@ import type {
   Attendance,
   Reminder,
   LevelConfig,
+  LogDraft,
 } from '../types';
 
 export class MelDatabase extends Dexie {
@@ -29,6 +30,8 @@ export class MelDatabase extends Dexie {
   attendances!: Table<Attendance, string>;
   reminders!: Table<Reminder, string>;
   levelConfig!: Table<LevelConfig, string>;
+
+  drafts!: Table<LogDraft, string>;
 
   constructor() {
     super('mel-db');
@@ -91,6 +94,7 @@ export class MelDatabase extends Dexie {
           if (w.membershipId === undefined) w.membershipId = null;
         });
       });
+    this.version(4).stores({drafts: 'id'});
   }
 }
 
