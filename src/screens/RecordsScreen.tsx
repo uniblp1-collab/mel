@@ -5,7 +5,8 @@ import { notifyDataChanged } from '../store/syncStore';
 import { useOneRepMaxes, useWods, useWorkouts } from '../lib/hooks';
 import { useSettingsStore } from '../store/settingsStore';
 import { formatDate, formatResult, formatWeight } from '../lib/format';
-import { scoreForCompare } from '../lib/pr';
+import { groupKey } from '../lib/pr';
+import { bestOf, scoreText, variant, variantLabel } from '../lib/benchmarks';
 import { epley1RM } from '../lib/calc';
 import { ONE_RM_MOVEMENTS } from '../types';
 
@@ -29,20 +30,15 @@ export function RecordsScreen() {
   const prList = useMemo(() => {
     const groups = new Map<string, Workout[]>();
     for (const w of workouts ?? []) {
-      const key = w.wodId ?? `custom:${w.customName}`;
+      if (scoreText(w) === '—') continue;
+      const key = groupKey(w);
       const arr = groups.get(key) ?? [];
       arr.push(w);
       groups.set(key, arr);
     }
     const rows: { key: string; name: string; best: Workout }[] = [];
     for (const [key, list] of groups) {
-      const best = list.reduce((a, b) => {
-        const sa = scoreForCompare(a);
-        const sb = scoreForCompare(b);
-        if (sa == null) return b;
-        if (sb == null) return a;
-        return sb < sa ? b : a;
-      });
+      const best = bestOf(list)!;
       const name = best.wodId ? (wodMap.get(best.wodId)?.name ?? 'Комплекс') : (best.customName ?? 'Комплекс');
       rows.push({ key, name, best });
     }
@@ -59,6 +55,9 @@ export function RecordsScreen() {
 
   return (
     <div className="px-4 pb-8 pt-2">
+      <button className="mb-3 flex min-h-12 w-full items-center justify-between rounded-xl bg-accent/10 px-4 text-sm font-bold text-accent" onClick={() => navigate('/benchmarks')}>
+        Бенчмарки <span className="text-xs">Сравнить по годам →</span>
+      </button>
       <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-muted">Личные рекорды</h2>
       {prList.length === 0 ? (
         <EmptyState title="Рекордов пока нет" description="Как только вы запишете результат, здесь появится ваш лучший показатель по каждому комплексу." />
@@ -67,12 +66,12 @@ export function RecordsScreen() {
           {prList.map(({ key, name, best }) => (
             <button
               key={key}
-              onClick={() => navigate(best.wodId && wodMap.has(best.wodId) ? `/wod/${best.wodId}` : `/entry/${best.id}`)}
+              onClick={() => navigate(best.wodId && wodMap.has(best.wodId) ? `/wod/${encodeURIComponent(best.wodId)}?series=${variant(best)}` : `/entry/${best.id}`)}
               className="flex items-center justify-between rounded-xl bg-surface px-4 py-3 text-left"
             >
               <div className="min-w-0">
                 <p className="truncate text-[14px] font-semibold text-chalk">{name}</p>
-                <p className="text-[11px] text-muted">{formatDate(best.date)} · {best.scaling === 'rx' ? 'Rx' : 'Scaled'}</p>
+                <p className="text-[11px] text-muted">{formatDate(best.date)} · {variantLabel(best)}</p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <IconBolt size={14} className="text-accent" />

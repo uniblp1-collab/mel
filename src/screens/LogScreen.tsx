@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { db } from '../db/db';
-import { useWods, useMemberships } from '../lib/hooks';
+import { useWods, useMemberships, useWorkoutsForWod } from '../lib/hooks';
 import { activeMemberships } from '../lib/membership';
-import { todayISO } from '../lib/format';
+import { chronological, scoreText, variant } from '../lib/benchmarks';
+import { formatDate, todayISO } from '../lib/format';
 import { resultTypeForFormat, WOD_FORMATS } from '../types';
 import type { LogDraft, Result, Scaling, TrackTag, Wod, WodFormat, WorkoutMovement } from '../types';
 import { WodPicker } from './WodPicker';
@@ -199,6 +200,13 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
   const finished = useRef(false);
 
   const resultType = useMemo(() => resultTypeForFormat(format), [format]);
+  const history = useWorkoutsForWod(selectedWod?.id ?? '');
+  const series = variant({ format, resultType, scaling, result });
+  const previous = useMemo(() => {
+    if (!selectedWod || isEdit) return;
+    return history.filter(w => w.wodId === selectedWod.id && w.date <= date &&
+      variant(w) === series && scoreText(w) !== '—').sort(chronological).at(-1);
+  }, [selectedWod, isEdit, history, series, date]);
 
   useEffect(() => {
     if (draft) {
@@ -650,6 +658,12 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
           </div>
         )}
 
+        {previous && (
+          <p className="rounded-xl bg-surface px-3 py-2 text-sm text-muted">
+            В прошлый раз · {formatDate(previous.date)} {previous.date.slice(0, 4)} · {scaling === 'rx' ? 'Rx' : 'Scaled'}
+            <strong className="ml-2 text-chalk">{scoreText(previous)}</strong>
+          </p>
+        )}
         <ResultInput resultType={resultType} result={result} onChange={setResult} />
         <p className="text-xs text-muted">
           Без результата: можно сохранить посещение без числового показателя; PR не начисляется.

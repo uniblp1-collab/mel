@@ -98,6 +98,7 @@ test('analytics day, benchmark and previous calendar year', async ({ page }) => 
   await expect(
     page.getByRole('button', { name: new RegExp('Fran.*' + (year - 1) + '.*5:25') }),
   ).toBeVisible();
+  await expect(page.locator('.recharts-line-dot')).toHaveCount(3);
   await page.goBack();
   await details.getByLabel('Закрыть день').click();
   await page.getByRole('button', { name: /15 .*без WOD/ }).click();
@@ -119,5 +120,65 @@ test('analytics day, benchmark and previous calendar year', async ({ page }) => 
   await details.getByLabel('Закрыть день').click();
   await page.getByLabel('Год', { exact: true }).selectOption(String(year - 1));
   await expect(page.getByLabel('Год', { exact: true })).toHaveValue(String(year - 1));
+  await page.getByRole('button', { name: /Бенчмарки/ }).click();
+  await expect(page.getByLabel('Год сравнения')).toHaveValue(String(year - 1));
+  await page.getByLabel('Год сравнения').selectOption(String(year));
+  await page.getByLabel('Найти комплекс').fill('fraN');
+  await page.getByLabel('Категория').selectOption('girls');
+  await page.getByLabel('История выполнения').selectOption('due');
+  await expect(page.getByText('Сбросить фильтры')).toBeVisible();
+  await page.getByLabel('История выполнения').selectOption('no-rx');
+  await expect(page.getByText('Сбросить фильтры')).toBeVisible();
+  await page.getByLabel('История выполнения').selectOption('done');
+  const main = page.getByRole('button', { name: /Rx · For Time/ });
+  await expect(main).toContainText('5:10');
+  await expect(main).toContainText('Быстрее на 0:10');
+  await expect(main).not.toContainText('3:21');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await main.click();
+  await expect(page.getByRole('button', { name: /Личный рекорд/ })).toContainText('5:00');
+  await expect(page.locator('.recharts-line-dot')).toHaveCount(3);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByRole('button', { name: 'Scaled · For Time', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Личный рекорд/ })).toContainText('3:21');
+  await expect(page.getByLabel('Динамика результатов')).toHaveCount(0);
+  await page.reload();
+  await page.getByRole('button', { name: /Повторить · Scaled/ }).click();
+  await expect(page.getByText(/В прошлый раз/)).toContainText('3:21');
+  await expect(page.getByLabel('Минуты')).toHaveValue('');
+  await expect(page.getByLabel('Секунды')).toHaveValue('');
+  await page.getByText('Rx', { exact: true }).click();
+  await expect(page.getByText(/В прошлый раз/)).not.toContainText('3:21');
   expect(errors).toEqual([]);
+});
+
+test('editing or removing an older result recalculates later personal records', async ({ page }) => {
+  await page.route('https://**', (r) => r.abort());
+  for (const seconds of ['40', '45']) {
+    await page.goto('/#/log?wod=girl-fran');
+    await expect(page.locator('h2')).toContainText('Fran');
+    await page.getByLabel('Секунды').fill(seconds);
+    await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
+    await expect(page).toHaveURL(seconds === '40' ? /pr-celebration/ : /#\/$/);
+  }
+  const history = async () => {
+    await page.goto('/#/wod/girl-fran');
+    await expect(page.getByText('Все попытки · 2')).toBeVisible();
+  };
+  await history();
+  const card = page.getByRole('button', { name: /Fran.*0:45/ });
+  await expect(card).not.toContainText('Рекорд');
+  await page.getByRole('button', { name: /Fran.*0:40/ }).click();
+  await page.getByLabel('Секунды').fill('50');
+  await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await expect(page).toHaveURL(/#\/$/);
+  await history();
+  await expect(card).toContainText('Рекорд · −0:05');
+  await page.getByRole('button', { name: /Fran.*0:50/ }).click();
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Удалить запись' }).click();
+  await expect(page).toHaveURL(/history/);
+  await page.goto('/#/wod/girl-fran');
+  await expect(card).toContainText('Первый результат');
+  await expect(page.getByText('Все попытки · 1')).toBeVisible();
 });

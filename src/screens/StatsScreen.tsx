@@ -92,6 +92,9 @@ export function StatsScreen() {
   const label = start.toLocaleDateString('ru-RU', { month: 'long' });
   return (
     <div className="px-4 pb-8 pt-2">
+      <button className="mb-3 flex min-h-12 w-full items-center justify-between rounded-xl bg-accent/10 px-4 text-sm font-bold text-accent" onClick={() => navigate('/benchmarks?year=' + year)}>
+        Бенчмарки <span className="text-xs">Сравнить по годам →</span>
+      </button>
       <div className="mb-3 flex items-center justify-between">
         <button
           aria-label="Предыдущий месяц"

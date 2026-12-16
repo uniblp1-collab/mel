@@ -34,6 +34,7 @@ test('static screens, WOD, themes, mobile layout', async ({ page }) => {
       'stats',
       'log',
       'wod/girl-fran',
+      'benchmarks',
       'calculator',
       'timer',
       'membership',
@@ -354,6 +355,10 @@ test('offline PWA reload', async ({ browser }) => {
         p.evaluate(async () => (await document.fonts.load('16px "Inter Variable"', 'Тренировка')).length),
       )
       .toBeGreaterThan(0);
+    await go(p, 'benchmarks');
+    await p.reload();
+    await p.getByRole('button', { name: /Fran/ }).click();
+    await expect(p.getByText('Записать первый результат')).toBeVisible();
   } finally {
     await ctx.close();
   }

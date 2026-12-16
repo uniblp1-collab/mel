@@ -10,6 +10,7 @@ import { BoardScreen } from './screens/BoardScreen';
 import { HistoryScreen } from './screens/HistoryScreen';
 import { LogScreen } from './screens/LogScreen';
 import { RecordsScreen } from './screens/RecordsScreen';
+import { BenchmarksScreen } from './screens/BenchmarksScreen';
 import { StatsScreen } from './screens/StatsScreen';
 import { WodDetailScreen } from './screens/WodDetailScreen';
 import { PRCelebrationScreen } from './screens/PRCelebrationScreen';
@@ -54,6 +55,7 @@ function ScreenLayout({ onMenu }: { onMenu: () => void }) {
         <Route path="/" element={<BoardScreen />} />
         <Route path="/history" element={<HistoryScreen />} />
         <Route path="/records" element={<RecordsScreen />} />
+        <Route path="/benchmarks" element={<BenchmarksScreen />} />
         <Route path="/stats" element={<StatsScreen />} />
         <Route path="/log" element={<LogScreen />} />
         <Route path="/entry/:id" element={<LogScreen />} />

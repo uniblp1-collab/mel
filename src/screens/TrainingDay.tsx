@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { IconChevronRight, IconClose } from '../components/Icons';
 import { formatDate, formatResult } from '../lib/format';
 import { describeMovements } from '../lib/movements';
+import { variant } from '../lib/benchmarks';
 import { nameOf, comparison, type Day } from '../lib/analytics';
 import { WOD_FORMATS, type Wod, type Workout } from '../types';
 
@@ -26,11 +27,7 @@ function DayEntry({
     wod && result !== '—'
       ? prior.filter(
           (p) =>
-            p.wodId === w.wodId &&
-            p.scaling === w.scaling &&
-            p.format === w.format &&
-            p.resultType === w.resultType &&
-            formatResult(p.result, p.resultType) !== '—',
+            p.wodId === w.wodId && variant(p) === variant(w) && formatResult(p.result, p.resultType) !== '—',
         )
       : [];
   return (
@@ -78,7 +75,7 @@ function DayEntry({
           )}
           <button
             className="mt-2 flex min-h-11 w-full items-center justify-center gap-1 rounded-xl bg-surface-2 text-sm font-bold"
-            onClick={() => navigate('/wod/' + wod.id)}
+            onClick={() => navigate('/wod/' + encodeURIComponent(wod.id) + '?series=' + variant(w))}
           >
             Все попытки <IconChevronRight size={15} />
           </button>
