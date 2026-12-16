@@ -92,6 +92,9 @@ export function StatsScreen() {
   const label = start.toLocaleDateString('ru-RU', { month: 'long' });
   return (
     <div className="px-4 pb-8 pt-2">
+      <button className="mb-3 flex min-h-12 w-full items-center justify-between rounded-xl bg-surface px-4 text-left text-sm font-bold" onClick={()=>navigate('/athlete?year='+year)}>
+        Профиль атлета <span className="text-xs text-accent">Итоги года →</span>
+      </button>
       <button className="mb-3 flex min-h-12 w-full items-center justify-between rounded-xl bg-surface px-4 text-left text-sm font-bold" onClick={()=>navigate('/strength')}>
         Силовой прогресс <span className="text-xs text-accent">Вес и тоннаж →</span>
       </button>

@@ -53,3 +53,6 @@
 [68efb61](https://github.com/uniblp1-collab/mel/commit/68efb61) · [Actions](https://github.com/uniblp1-collab/mel/actions/runs/49785172723) · [Бенчмарки](https://uniblp1-collab.github.io/mel/#/benchmarks)
 
 Из WOD можно открыть таймер и перенести результат в журнал с привязкой к комплексу. 51/51 локально, CI успешен, 8/8 на сайте. Проверить iPhone по [пунктам 23–26](qa/IPHONE.md). Далее — конструктор интервалов и пауз с подтверждением результатов. Схема Dexie и путь PWA прежние.
+
+## 2.5 · Последовательности
+[9f0c210](https://github.com/uniblp1-collab/mel/commit/9f0c210) · [Actions](https://github.com/uniblp1-collab/mel/actions/runs/49789126411). Конструктор, автоматическая смена этапов, общие итоги с подтверждением блоков. 54/54 локально, три сценария на Pages. Пункты 27–28 на реальном iPhone открыты.

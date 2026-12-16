@@ -1,3 +1,4 @@
+import {AthleteScreen} from './screens/AthleteScreen';
 import {RecordNotice} from './components/RecordNotice';
 import { StrengthScreen } from './screens/StrengthScreen';
 import { useEffect, useState } from 'react';
@@ -62,6 +63,7 @@ function ScreenLayout({ onMenu }: { onMenu: () => void }) {
         <Route path="/history" element={<HistoryScreen />} />
         <Route path="/records" element={<RecordsScreen />} />
         <Route path="/benchmarks" element={<BenchmarksScreen />} />
+        <Route path="/athlete" element={<AthleteScreen />} />
         <Route path="/strength" element={<StrengthScreen />} />
         <Route path="/stats" element={<StatsScreen />} />
         <Route path="/log" element={<LogScreen />} />
