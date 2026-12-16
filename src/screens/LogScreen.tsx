@@ -1,3 +1,4 @@
+import { priorStrength, values } from '../lib/strength';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { db } from '../db/db';
@@ -10,7 +11,7 @@ import type { LogDraft, Result, Scaling, TrackTag, Wod, WodFormat, WorkoutMoveme
 import { WodPicker } from './WodPicker';
 import { ResultInput } from '../components/ResultInput';
 import { MovementPicker } from '../components/MovementPicker';
-import { StrengthSets } from '../components/StrengthSets';
+import { FirstSet, StrengthSets } from '../components/StrengthSets';
 import { saveWorkout, deleteWorkout, SessionChanged } from '../lib/saveWorkout';
 import { notifyDataChanged } from '../store/syncStore';
 import { describeMovements } from '../lib/movements';
@@ -208,18 +209,7 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
   const history = useWorkoutsForWod(selectedWod?.id ?? '');
   const priorSets = useMemo(() => {
     if (isEdit || format !== 'Strength') return;
-    return history
-      .filter(
-        (w) =>
-          w.date <= date &&
-          w.sets?.length &&
-          w.scaling === scaling &&
-          (selectedWod
-            ? w.wodId === selectedWod.id
-            : !w.wodId && customName?.trim() && w.customName === customName.trim()),
-      )
-      .sort(chronological)
-      .at(-1)?.sets;
+    return priorStrength(history, date, { wodId: selectedWod?.id ?? null, name: customName ?? '', scaling });
   }, [history, selectedWod, customName, scaling, date, format, isEdit]);
   const series = variant({ format, resultType, scaling, result });
   const previous = useMemo(() => {
@@ -504,8 +494,8 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
           customName: effectiveCustomName,
           format,
           resultType,
-          result: blankSets ? {} : (bestSet ?? result),
-          sets: bestSet ? sets : undefined,
+          result: blankSets ? {} : bestSet ? values(bestSet) : result,
+          sets: bestSet ? sets.map(values) : undefined,
           plannedSets: blankSets ? sets.length : undefined,
           parentWorkoutId,
           scaling,
@@ -723,6 +713,11 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
           </div>
         )}
 
+        {!previous && !sets.length && priorSets?.[0] && (
+          <p className="text-sm text-muted">
+            В прошлый раз · {priorSets[0].weightKg} кг × {priorSets[0].reps}
+          </p>
+        )}
         {previous && !sets.length && (
           <p className="rounded-xl bg-surface px-3 py-2 text-sm text-muted">
             В прошлый раз · {formatDate(previous.date)} {previous.date.slice(0, 4)} ·{' '}
@@ -735,15 +730,14 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
             sets={sets}
             previous={priorSets}
             onChange={(next) => {
-              if (next.length === 1) {
-                setResult(next[0]);
-                setSets([]);
-              } else setSets(next);
+              if (!next.length) setResult({});
+              setSets(next);
             }}
           />
         ) : (
           <>
             <ResultInput resultType={resultType} result={result} onChange={setResult} />
+            {format === 'Strength' && <FirstSet result={result} start={setSets} />}
             {format === 'Strength' && (
               <button
                 className="min-h-11 rounded-xl bg-surface text-sm font-bold"

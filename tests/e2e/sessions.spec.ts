@@ -50,11 +50,31 @@ test('one visit per multi-block workout, draft and deletion of first block', asy
   await page.reload();
   await page.getByText('Продолжить запись').click();
   await expect(page.getByLabel('Вес подхода 2')).toHaveValue('95.5');
+  await page.getByLabel('Выполнен подход 1').click();
+  await expect(page.getByText(/Отдых · 1:/)).toBeVisible();
+  await page.getByText('Копировать №1').click();
+  await expect(page.getByLabel('Вес подхода 2')).toHaveValue('90');
+  await page.getByLabel('Вес подхода 2').fill('95.5');
+  await expect(page.getByText('Черновик сохранён')).toBeVisible();
+  await page.reload();
+  await page.getByText('Продолжить запись').click();
+  await expect(page.getByLabel('Выполнен подход 1')).toHaveAttribute('aria-pressed', 'true');
+  await page.getByText('Пропустить', { exact: true }).click();
+  await page.getByLabel('Отдых между подходами').selectOption('0');
+  await page.getByLabel('Выполнен подход 2').click();
+  await expect(page.getByText(/Отдых ·/)).toHaveCount(0);
   await expect(page.getByText('Без дополнительного списания')).toBeVisible();
   await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
   await expect(page).toHaveURL(/pr-celebration|#\/$/);
   await page.goto('/#/');
   await expect(page.getByText('Блоков · 2')).toBeVisible();
+  await expect(page.getByText(/927.5 кг суммарно/)).toBeVisible();
+  await page.getByText('Порядок блоков').click();
+  await page.getByLabel('Присед выше').click();
+  await expect(page.getByLabel('Присед выше')).toBeDisabled();
+  await page.reload();
+  await page.getByRole('button', { name: 'Повторить целиком', exact: true }).click();
+  await expect(page.locator('article').first()).toContainText('Присед');
   await page.goto('/#/stats');
   await expect(page.getByText('Тренировок', { exact: true }).locator('..')).toContainText('1');
   await page.goto('/#/');
@@ -81,4 +101,38 @@ test('one visit per multi-block workout, draft and deletion of first block', asy
   await page.goto('/#/membership');
   await expect(page.getByText(/осталось 10/)).toBeVisible();
   await expect(page.getByText('Посещений для уровня: 0')).toBeVisible();
+});
+
+test('first strength set, elapsed rest, copy and clean saved results', async ({ page }) => {
+  await page.route('https://**', (r) => r.abort());
+  await page.clock.install();
+  await page.goto('/#/log');
+  await page.getByText('+ Свой комплекс').click();
+  await page.locator('[data-workout-name]').fill('Жим');
+  await page.getByLabel('Формат').selectOption('Strength');
+  await page.getByRole('textbox', { name: 'Вес кг' }).fill('80');
+  await page.getByLabel('Повторения', { exact: true }).fill('3');
+  await page.getByRole('button', { name: /Выполнен · отдых/ }).click();
+  await page.clock.fastForward(91000);
+  await expect(page.getByText('Отдых завершён')).toBeVisible();
+  await page.getByRole('button', { name: 'Добавить подход' }).click();
+  await expect(page.getByLabel('Вес подхода 2')).toHaveValue('80');
+  await expect(page.getByLabel('Повторы подхода 2')).toHaveValue('3');
+  await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await expect(page).toHaveURL(/pr-celebration|#\/$/);
+  const w = await page.evaluate(
+    () =>
+      new Promise<import('../../src/types').Workout>((resolve) => {
+        const open = indexedDB.open('mel-db');
+        open.onsuccess = () => {
+          const rows = open.result.transaction('workouts').objectStore('workouts').getAll();
+          rows.onsuccess = () => {
+            resolve(rows.result[0]);
+            open.result.close();
+          };
+        };
+      }),
+  );
+  expect(w.result).toEqual({ weightKg: 80, reps: 3 });
+  expect(w.sets).toEqual([w.result, w.result]);
 });

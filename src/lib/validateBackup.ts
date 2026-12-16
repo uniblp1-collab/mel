@@ -39,6 +39,7 @@ export function validateBackup(p: ExportPayload, legacy = false) {
           !w.membershipId,
       );
     }
+    if (w.blockOrder !== undefined) check(Number.isSafeInteger(w.blockOrder) && w.blockOrder >= 0);
     if (w.plannedSets !== undefined)
       check(
         w.format === 'Strength' &&

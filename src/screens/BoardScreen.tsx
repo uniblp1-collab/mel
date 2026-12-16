@@ -1,3 +1,5 @@
+import {blockOrder} from '../lib/blockOrder';
+import {SessionOrder} from '../components/SessionOrder';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useWorkouts, useWods, useAttendances } from '../lib/hooks';
@@ -169,7 +171,7 @@ export function BoardScreen() {
               ...selectedWorkouts
                 .filter((w) => w.parentWorkoutId === root.id)
                 .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
-            ];
+            ].sort(blockOrder);
             return (
               <article key={root.id} className="space-y-2 rounded-2xl bg-surface-2 p-2">
                 {blocks.length > 1 && (
@@ -178,6 +180,7 @@ export function BoardScreen() {
                     <span>{root.countsAsTraining === false ? 'Без зачёта' : '1 посещение'}</span>
                   </div>
                 )}
+                <SessionOrder blocks={blocks} name={name} />
                 {blocks.map((w) => (
                   <WorkoutCard key={w.id} workout={w} wodName={name(w)} />
                 ))}

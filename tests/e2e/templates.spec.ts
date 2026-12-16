@@ -72,6 +72,7 @@ test('repeat an entire session and reuse a named template without copying result
   await expect(page.locator('article')).toHaveCount(3);
   await expect(page.locator('article').last()).toContainText('Fran');
   await expect(page.locator('article').last()).toContainText('Scaled');
+  await expect(page.getByText('В прошлый раз · 95 кг × 5')).toBeVisible();
   await expect(page.getByLabel('Вес подхода 2')).toHaveValue('');
   await expect(page.getByLabel('Секунды').last()).toHaveValue('');
   await page.getByRole('button', { name: 'Сохранить как шаблон' }).click();

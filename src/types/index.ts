@@ -46,11 +46,15 @@ export interface WorkoutMovement {
 }
 
 export interface StrengthSet {
+  // Draft only. Persist weight and reps only in workout records.
+  done?: boolean;
+  restUntil?: number;
   weightKg?: number;
   reps?: number;
 }
 
 export interface Workout extends Syncable {
+  blockOrder?: number;
   plannedSets?: number;
   parentWorkoutId?: string;
   sets?: StrengthSet[];

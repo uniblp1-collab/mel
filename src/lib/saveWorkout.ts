@@ -49,6 +49,7 @@ export async function saveWorkout(draft: WorkoutDraft): Promise<Workout> {
   }
   const candidate: Workout = {
     parentWorkoutId: draft.parentWorkoutId,
+    blockOrder: previous?.blockOrder,
     sets: draft.sets,
     plannedSets: draft.plannedSets,
     id,

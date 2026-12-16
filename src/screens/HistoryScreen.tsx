@@ -1,3 +1,4 @@
+import {orderedSessions} from '../lib/blockOrder';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useWods, useWorkouts } from '../lib/hooks';
@@ -72,7 +73,7 @@ export function HistoryScreen() {
             }
           />
         ) : (
-          filtered.map((w) => (
+          orderedSessions(filtered).map((w) => (
             <div key={w.id} className="rounded-2xl bg-surface">
               <WorkoutCard workout={w} wodName={nameFor(w)} showDate="year" />
               <div className="grid grid-cols-2 border-t border-white/10 text-xs font-bold">

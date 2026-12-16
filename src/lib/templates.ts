@@ -1,3 +1,5 @@
+import { blockOrder } from './blockOrder';
+import { values } from './strength';
 import { db } from '../db/db';
 import type { Result, SessionTemplate, StrengthSet, TemplateBlock, Workout } from '../types';
 import { todayISO } from './format';
@@ -51,7 +53,7 @@ export async function loadSession(
       .equals(root.date)
       .filter((w) => !w.deleted && w.parentWorkoutId === root.id)
       .sortBy('createdAt');
-    const blocks = [root, ...children].map((w) =>
+    const blocks = [root, ...children].sort(blockOrder).map((w) =>
       blank({
         name: nameOf(w, wods),
         wodId: w.wodId ?? null,
@@ -119,7 +121,7 @@ export async function recordSession(form: SessionForm, membershipId: string | nu
     }
     const entries: Workout[] = [];
     for (const [i, b] of form.blocks.entries()) {
-      const sets = b.sets.some((s) => s.weightKg != null || s.reps != null) ? b.sets : undefined;
+      const sets = b.sets.some((s) => s.weightKg != null || s.reps != null) ? b.sets.map(values) : undefined;
       if (
         sets?.some(
           (s) =>

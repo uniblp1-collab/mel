@@ -1,8 +1,9 @@
+import { priorStrength } from '../lib/strength';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
-import { useWods, useMemberships } from '../lib/hooks';
+import { useWods, useMemberships, useWorkouts } from '../lib/hooks';
 import {
   asTemplate,
   blank,
@@ -17,7 +18,7 @@ import { WOD_FORMATS, resultTypeForFormat, type TemplateBlock } from '../types';
 import { todayISO } from '../lib/format';
 import { describeMovements } from '../lib/movements';
 import { ResultInput } from '../components/ResultInput';
-import { StrengthSets } from '../components/StrengthSets';
+import { FirstSet, StrengthSets } from '../components/StrengthSets';
 import { WodPicker } from './WodPicker';
 import { IconChevronLeft } from '../components/Icons';
 
@@ -116,6 +117,7 @@ function Editor() {
   const revision = useRef(0);
   const wods = useWods();
   const memberships = useMemberships();
+  const history = useWorkouts();
   useEffect(() => {
     let alive = true;
     sessionDrafts
@@ -267,6 +269,8 @@ function Editor() {
       </div>
       {current.blocks.map((b, i) => {
         const wod = wods.find((w) => w.id === b.wodId);
+        const prior =
+          !editing && b.format === 'Strength' ? priorStrength(history, current.date, b) : undefined;
         const desc = wod?.description || describeMovements(b.movements ?? []);
         return (
           <article key={b.key} className="space-y-3 rounded-2xl bg-surface p-3">
@@ -372,13 +376,17 @@ function Editor() {
                 </button>
               </div>
             )}
+            {prior?.[0] && !b.sets.length && (
+              <p className="text-sm text-muted">
+                В прошлый раз · {prior[0].weightKg} кг × {prior[0].reps}
+              </p>
+            )}
             {!editing &&
               (b.sets.length ? (
                 <StrengthSets
                   sets={b.sets}
-                  onChange={(sets) =>
-                    patchBlock(i, sets.length === 1 ? { sets: [], result: sets[0] } : { sets })
-                  }
+                  previous={prior}
+                  onChange={(sets) => patchBlock(i, { sets, result: {} })}
                 />
               ) : (
                 <ResultInput
@@ -387,6 +395,9 @@ function Editor() {
                   onChange={(result) => patchBlock(i, { result })}
                 />
               ))}
+            {!editing && b.format === 'Strength' && !b.sets.length && (
+              <FirstSet result={b.result} start={(sets) => patchBlock(i, { sets, result: {} })} />
+            )}
             {!editing && b.format === 'Strength' && !b.sets.length && (
               <button
                 className={secondary + ' w-full'}

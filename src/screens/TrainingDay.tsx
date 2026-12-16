@@ -1,3 +1,4 @@
+import {orderedSessions} from '../lib/blockOrder';
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { IconChevronRight, IconClose } from '../components/Icons';
@@ -154,7 +155,7 @@ export function TrainingDay({
         </button>
       </div>
       <div className="flex flex-col gap-3 px-4 pb-[calc(env(safe-area-inset-bottom)+20px)]">
-        {day.entries.map((w) => (
+        {orderedSessions(day.entries).map((w) => (
           <DayEntry key={w.id} entry={w} wods={wods} prior={prior} year={year} />
         ))}
         {day.visits.map((v) => (
