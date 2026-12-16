@@ -48,3 +48,8 @@
 
 ## 2.4 завершена
 [f17fdec](https://github.com/uniblp1-collab/mel/commit/f17fdec) · [Actions](https://github.com/uniblp1-collab/mel/actions/runs/49784232490). Калькулятор, цели, рекорды, исправление EMOM. На Pages проверены 5 сценариев. iPhone 23–25 открыт.
+
+## Текущая публикация · начало 2.5
+[68efb61](https://github.com/uniblp1-collab/mel/commit/68efb61) · [Actions](https://github.com/uniblp1-collab/mel/actions/runs/49785172723) · [Бенчмарки](https://uniblp1-collab.github.io/mel/#/benchmarks)
+
+Из WOD можно открыть таймер и перенести результат в журнал с привязкой к комплексу. 51/51 локально, CI успешен, 8/8 на сайте. Проверить iPhone по [пунктам 23–26](qa/IPHONE.md). Далее — конструктор интервалов и пауз с подтверждением результатов. Схема Dexie и путь PWA прежние.
