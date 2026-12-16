@@ -1,2 +1,9 @@
 # Приёмка 15.12.2026
 База be964e1 в claude/workout-tracker-app-or6hbv. Actions 49527851736 success, Pages отдаёт index-Gnz9VOd2.js. Предыдущий сбой lint ca285cc относится к старой сборке. Сверены README, PRODUCT, ARCHITECTURE, ROADMAP из архива Drive, оба отчёта 15 декабря и последующий журнал. Актуальные результаты в qa/TEST_RESULTS.md. Список модулей в PRODUCT.md.
+
+## Опубликовано
+[Сборка 3280577](https://github.com/uniblp1-collab/mel/commit/3280577da801c2a0c40c8ade23b2e9c84558807b) · [Actions 49582861450](https://github.com/uniblp1-collab/mel/actions/runs/49582861450) · [45REP](https://uniblp1-collab.github.io/mel/)
+
+Обе задачи build и deploy завершились успешно. На Pages проверены revision.txt и index-DM5etMp0.js. Восстановление на локальном адаптере прошло. Основной остаточный риск — работа на реальном iPhone при выгрузке приложения и конфликт изменений с другого устройства.
+
+[Инструкция](user-guide.md) · [Результаты](qa/TEST_RESULTS.md) · [Реестр](qa/BUG_REGISTER.md) · [Открытые задачи](BACKLOG.md) · [Откат](DEPLOYMENT.md)
