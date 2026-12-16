@@ -1,3 +1,4 @@
+import type { TimerLink } from '../lib/wodTimer';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { TimerRecord } from '../types';
@@ -33,6 +34,7 @@ export function applyPreset(current: Config, preset: Config): Config {
 }
 
 interface Session {
+  link?: TimerLink;
   id: string;
   status: 'running' | 'paused' | 'done';
   base: number;
@@ -61,7 +63,7 @@ export function duration(c: Config) {
 interface TimerState {
   session: Session | null;
   presets: { name: string; config: Config }[];
-  start: (config: Config) => void;
+  start: (config: Config, link?: TimerLink) => void;
   pause: () => void;
   resume: () => void;
   finish: () => void;
@@ -74,12 +76,13 @@ export const useTimer = create<TimerState>()(
     (set, get) => ({
       session: null,
       presets: [],
-      start(config) {
+      start(config, link) {
         if (get().session || duration(config) <= 0) return;
         set({
           session: {
             id: crypto.randomUUID(),
             config,
+            link,
             status: 'running',
             base: config.prepEnabled ? -10000 : 0,
             startedAt: Date.now(),

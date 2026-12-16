@@ -177,7 +177,9 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
             : { timeSeconds: timerSeconds }
         : {},
   );
-  const [scaling, setScaling] = useState<Scaling>(draft ? draft.scaling : 'rx');
+  const [scaling, setScaling] = useState<Scaling>(
+    draft ? draft.scaling : fromTimer && params.get('scaling') === 'scaled' ? 'scaled' : 'rx',
+  );
   const [rpe, setRpe] = useState<number | null>(draft ? draft.rpe : null);
   const [notes, setNotes] = useState(
     draft

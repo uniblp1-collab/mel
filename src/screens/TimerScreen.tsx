@@ -1,5 +1,6 @@
+import type { wodTimer } from '../lib/wodTimer';
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { IconChevronLeft, IconPlay, IconPause, IconReset } from '../components/Icons';
 import {
   beep,
@@ -38,7 +39,10 @@ export function TimerScreen() {
   const updateSettings = useSettingsStore((s) => s.update);
   const { session, presets, start: begin, pause, resume: restart, finish, reset: clear } = useTimer();
   const status = session?.status ?? 'idle';
-  const [config, setConfig] = useState(session?.config ?? defaults);
+  const launch = useLocation().state?.timer as ReturnType<typeof wodTimer> | undefined;
+  const [config, setConfig] = useState(session?.config ?? launch?.config ?? defaults);
+  const link = session ? session.link : launch?.link.mode === config.mode ? launch.link : undefined;
+  const conflict = session && launch && session.link?.id !== launch.link.id;
   const { mode, prepEnabled, amrapMin, amrapSec, emomInterval, emomRounds, tabWork, tabRest, tabRounds } =
     config;
   const modePresets = presets.filter((p) => p.config.mode === mode);
@@ -122,7 +126,7 @@ export function TimerScreen() {
     setFrame(prepEnabled ? -10000 : 0);
     setSaveError('');
     setLarge(true);
-    begin(config);
+    begin(config, link);
   }
   function resume() {
     initAudio();
@@ -131,6 +135,7 @@ export function TimerScreen() {
   }
   function reset() {
     clear();
+    if (launch) setConfig(launch.config);
     setLarge(false);
     setSaveError('');
   }
@@ -178,7 +183,13 @@ export function TimerScreen() {
             : '';
     navigate(
       '/log?' +
-        new URLSearchParams({ timerFormat: format, timerSeconds: String(elapsed), timerMode: mode, plan }),
+        new URLSearchParams({
+          timerFormat: format,
+          timerSeconds: String(elapsed),
+          timerMode: mode,
+          plan,
+          ...(link ? { wod: link.id, scaling: link.scaling } : {}),
+        }),
     );
   }
   const active = status === 'running' || status === 'paused';
@@ -245,6 +256,21 @@ export function TimerScreen() {
         {wall ? 'Свернуть' : 'Назад'}
       </button>
       {!wall && <h1 className="mb-4 text-[22px] font-extrabold text-chalk">Таймер</h1>}
+      {conflict && (
+        <p role="status" className="text-center text-sm text-muted">
+          Открыт предыдущий замер. Для {launch.link.name} сначала сбросьте таймер.
+        </p>
+      )}
+      {link && (
+        <p className="mb-2 truncate text-center text-sm font-bold">
+          {link.name} · {link.scaling === 'rx' ? 'Rx' : 'Scaled'}
+        </p>
+      )}
+      {!session && link && launch?.manual && (
+        <p className="mb-2 text-sm text-muted">
+          Время не указано однозначно. Проверьте настройки перед стартом.
+        </p>
+      )}
       {!wall && (active || status === 'done') && (
         <button onClick={() => setLarge(true)} className="mb-2 rounded-xl bg-surface py-3 text-chalk">
           На весь экран

@@ -45,3 +45,6 @@
 [3a6b38c](https://github.com/uniblp1-collab/mel/commit/3a6b38c) · [Actions](https://github.com/uniblp1-collab/mel/actions/runs/49781101329) · [Силовой прогресс](https://uniblp1-collab.github.io/mel/#/strength)
 
 Опубликованы графики, тоннаж и проценты. Исправлен поиск новых занятий по имени шаблона. 44/44 локально и в CI, 5/5 на Pages. Далее — iPhone 20–22, EMOM-45, уведомление о рекорде, калькулятор блинов и цели. Схема Dexie и адрес PWA прежние.
+
+## 2.4 завершена
+[f17fdec](https://github.com/uniblp1-collab/mel/commit/f17fdec) · [Actions](https://github.com/uniblp1-collab/mel/actions/runs/49784232490). Калькулятор, цели, рекорды, исправление EMOM. На Pages проверены 5 сценариев. iPhone 23–25 открыт.

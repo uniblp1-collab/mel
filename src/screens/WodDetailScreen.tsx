@@ -1,3 +1,4 @@
+import { wodTimer } from '../lib/wodTimer';
 import { useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
@@ -135,6 +136,7 @@ export function WodDetailScreen() {
   const list = groups.find((g) => variant(g[0]) === params.get('series')) ?? groups[0];
   const last = list?.at(-1);
   if (!wod) return null;
+  const timer = wodTimer(wod, last?.scaling ?? 'rx');
   return (
     <main className="mx-auto max-w-lg px-4 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-[calc(env(safe-area-inset-top)+12px)]">
       <button
@@ -146,6 +148,14 @@ export function WodDetailScreen() {
       </button>
       <h1 className="break-words text-3xl font-extrabold">{wod.name}</h1>
       <p className="mt-2 break-words text-sm text-muted">{wod.description}</p>
+      {timer && (
+        <button
+          className="mt-4 min-h-12 w-full rounded-xl bg-surface font-bold text-accent"
+          onClick={() => navigate('/timer', { state: { timer } })}
+        >
+          Открыть таймер · {timer.link.mode === 'fortime' ? 'For Time' : wod.format}
+        </button>
+      )}
       {list && (
         <div className="mt-4 flex flex-wrap gap-2">
           {groups.map((g) => (
