@@ -197,7 +197,16 @@ export interface SessionTemplate {
   blocks:TemplateBlock[];
   count:boolean;
 }
+export interface StrengthGoal {
+ key:string;
+ label:string;
+ reps:number;
+ kg:number;
+}
+
 export interface Settings {
+  plateRack?: {bar:number; pairs:number[]};
+  strengthGoals?: StrengthGoal[];
   sessionTemplates?:SessionTemplate[];
   id: string;
   units: 'kg' | 'lb';

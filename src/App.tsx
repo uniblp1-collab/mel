@@ -1,3 +1,4 @@
+import {RecordNotice} from './components/RecordNotice';
 import { StrengthScreen } from './screens/StrengthScreen';
 import { useEffect, useState } from 'react';
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
@@ -53,6 +54,7 @@ function ScreenLayout({ onMenu }: { onMenu: () => void }) {
   return (
     <div className={location.pathname==="/timer"?"mx-auto min-h-[100dvh]":"mx-auto min-h-screen max-w-lg pb-24"}>
       {showChrome && <Header title={title} onMenu={onMenu} />}
+      <RecordNotice/>
       <Routes>
         <Route path="/" element={<BoardScreen />} />
         <Route path="/templates" element={<TemplatesScreen />} />

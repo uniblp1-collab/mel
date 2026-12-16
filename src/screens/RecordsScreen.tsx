@@ -1,3 +1,4 @@
+import { announce } from '../lib/recordNotices';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { db } from '../db/db';
@@ -39,7 +40,9 @@ export function RecordsScreen() {
     const rows: { key: string; name: string; best: Workout }[] = [];
     for (const [key, list] of groups) {
       const best = bestOf(list)!;
-      const name = best.wodId ? (wodMap.get(best.wodId)?.name ?? 'Комплекс') : (best.customName ?? 'Комплекс');
+      const name = best.wodId
+        ? (wodMap.get(best.wodId)?.name ?? 'Комплекс')
+        : (best.customName ?? 'Комплекс');
       rows.push({ key, name, best });
     }
     return rows.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
@@ -55,34 +58,52 @@ export function RecordsScreen() {
 
   return (
     <div className="px-4 pb-8 pt-2">
-      <button className="mb-3 flex min-h-12 w-full items-center justify-between rounded-xl bg-accent/10 px-4 text-sm font-bold text-accent" onClick={() => navigate('/benchmarks')}>
+      <button
+        className="mb-3 flex min-h-12 w-full items-center justify-between rounded-xl bg-accent/10 px-4 text-sm font-bold text-accent"
+        onClick={() => navigate('/benchmarks')}
+      >
         Бенчмарки <span className="text-xs">Сравнить по годам →</span>
       </button>
       <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-muted">Личные рекорды</h2>
       {prList.length === 0 ? (
-        <EmptyState title="Рекордов пока нет" description="Как только вы запишете результат, здесь появится ваш лучший показатель по каждому комплексу." />
+        <EmptyState
+          title="Рекордов пока нет"
+          description="Как только вы запишете результат, здесь появится ваш лучший показатель по каждому комплексу."
+        />
       ) : (
         <div className="flex flex-col gap-2">
           {prList.map(({ key, name, best }) => (
             <button
               key={key}
-              onClick={() => navigate(best.wodId && wodMap.has(best.wodId) ? `/wod/${encodeURIComponent(best.wodId)}?series=${variant(best)}` : `/entry/${best.id}`)}
+              onClick={() =>
+                navigate(
+                  best.wodId && wodMap.has(best.wodId)
+                    ? `/wod/${encodeURIComponent(best.wodId)}?series=${variant(best)}`
+                    : `/entry/${best.id}`,
+                )
+              }
               className="flex items-center justify-between rounded-xl bg-surface px-4 py-3 text-left"
             >
               <div className="min-w-0">
                 <p className="truncate text-[14px] font-semibold text-chalk">{name}</p>
-                <p className="text-[11px] text-muted">{formatDate(best.date)} · {variantLabel(best)}</p>
+                <p className="text-[11px] text-muted">
+                  {formatDate(best.date)} · {variantLabel(best)}
+                </p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <IconBolt size={14} className="text-accent" />
-                <span className="tabular text-[16px] font-bold text-chalk">{formatResult(best.result, best.resultType)}</span>
+                <span className="tabular text-[16px] font-bold text-chalk">
+                  {formatResult(best.result, best.resultType)}
+                </span>
               </div>
             </button>
           ))}
         </div>
       )}
 
-      <h2 className="mb-3 mt-8 text-[13px] font-semibold uppercase tracking-wide text-muted">Силовые максимумы (1ПМ)</h2>
+      <h2 className="mb-3 mt-8 text-[13px] font-semibold uppercase tracking-wide text-muted">
+        Силовые максимумы (1ПМ)
+      </h2>
       <div className="flex flex-col gap-2">
         {ONE_RM_MOVEMENTS.map((mv) => {
           const record = oneRmMap.get(movementIdFor(mv));
@@ -101,9 +122,7 @@ export function RecordsScreen() {
         })}
       </div>
 
-      {editingMovement && (
-        <OneRmEditor movement={editingMovement} onClose={() => setEditingMovement(null)} />
-      )}
+      {editingMovement && <OneRmEditor movement={editingMovement} onClose={() => setEditingMovement(null)} />}
     </div>
   );
 }
@@ -114,19 +133,29 @@ function OneRmEditor({ movement, onClose }: { movement: string; onClose: () => v
   const [reps, setReps] = useState('');
 
   async function save() {
-    const w = Number(weight);
-    if (!w) return;
+    const w = Number(weight.replace(',', '.'));
+    if (!Number.isFinite(w) || w <= 0) return;
     const finalWeight = mode === 'calc' && Number(reps) > 1 ? epley1RM(w, Number(reps)) : w;
     const movementId = movementIdFor(movement);
-    await db.oneRepMaxes.add({
-      id: crypto.randomUUID(),
-      movementId,
-      weightKg: finalWeight,
-      date: new Date().toISOString().slice(0, 10),
-      estimated: mode === 'calc',
-      updatedAt: new Date().toISOString(),
-      deleted: false,
+    const previous = await db.transaction('rw', db.oneRepMaxes, async () => {
+      const best = (
+        await db.oneRepMaxes
+          .filter((r) => !r.deleted && !r.estimated && r.movementId === movementId)
+          .toArray()
+      ).reduce((max, r) => Math.max(max, r.weightKg), 0);
+      await db.oneRepMaxes.add({
+        id: crypto.randomUUID(),
+        movementId,
+        weightKg: finalWeight,
+        date: new Date().toISOString().slice(0, 10),
+        estimated: mode === 'calc',
+        updatedAt: new Date().toISOString(),
+        deleted: false,
+      });
+      return best;
     });
+    if (mode === 'direct' && previous > 0 && finalWeight > previous)
+      announce([movement + ' · 1ПМ · ' + previous + ' → ' + finalWeight + ' кг']);
     notifyDataChanged();
     onClose();
   }
@@ -182,7 +211,10 @@ function OneRmEditor({ movement, onClose }: { movement: string; onClose: () => v
           )}
         </div>
 
-        <button onClick={save} className="mt-5 w-full rounded-2xl bg-accent py-3.5 text-[15px] font-extrabold text-board">
+        <button
+          onClick={save}
+          className="mt-5 w-full rounded-2xl bg-accent py-3.5 text-[15px] font-extrabold text-board"
+        >
           Сохранить
         </button>
       </div>

@@ -1,3 +1,4 @@
+import { announce, improvements } from '../lib/recordNotices';
 import { priorStrength, values } from '../lib/strength';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -481,7 +482,7 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
     setSaving(true);
     try {
       const blob = photoFile ? await compressImage(photoFile) : null;
-      const saved = await db.transaction('rw', [db.workouts, db.photos, db.drafts], async () => {
+      const { saved, lines } = await db.transaction('rw', [db.workouts, db.photos, db.drafts], async () => {
         let photoId = existingPhotoId;
         if (blob) {
           photoId = existingPhotoId ?? crypto.randomUUID();
@@ -508,8 +509,17 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
           membershipId: countsAsTraining ? (isEdit ? existingMembershipId : (active?.id ?? null)) : null,
         });
         await db.drafts.delete(draftId);
-        return saved;
+        const lines =
+          !isEdit && saved.format === 'Strength'
+            ? improvements(
+                await db.workouts.toArray(),
+                [saved],
+                new Map([[saved.id, selectedWod?.name ?? saved.customName ?? 'Силовой блок']]),
+              )
+            : [];
+        return { saved, lines };
       });
+      announce(lines);
       forgetPending(draftId);
       finished.current = true;
       notifyDataChanged();

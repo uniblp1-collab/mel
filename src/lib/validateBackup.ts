@@ -1,3 +1,4 @@
+import { validRack } from './plates';
 import type { ExportPayload } from './exportImport';
 import { WOD_FORMATS } from '../types';
 
@@ -39,7 +40,7 @@ export function validateBackup(p: ExportPayload, legacy = false) {
           !w.membershipId,
       );
     }
-    if(w.sessionName!==undefined)check(text(w.sessionName));
+    if (w.sessionName !== undefined) check(text(w.sessionName));
     if (w.blockOrder !== undefined) check(Number.isSafeInteger(w.blockOrder) && w.blockOrder >= 0);
     if (w.plannedSets !== undefined)
       check(
@@ -92,6 +93,21 @@ export function validateBackup(p: ExportPayload, legacy = false) {
     check(
       s && s.id === 'main' && ['kg', 'lb'].includes(s.units) && ['dark', 'light', 'system'].includes(s.theme),
     );
+    if (s.plateRack !== undefined) check(validRack(s.plateRack));
+    if (s.strengthGoals !== undefined)
+      check(
+        Array.isArray(s.strengthGoals) &&
+          s.strengthGoals.every(
+            (g) =>
+              g &&
+              text(g.key) &&
+              text(g.label) &&
+              Number.isInteger(g.reps) &&
+              g.reps > 0 &&
+              Number.isFinite(g.kg) &&
+              g.kg > 0,
+          ),
+      );
     if (s.weeklyGoal !== undefined)
       check(Number.isInteger(s.weeklyGoal) && s.weeklyGoal >= 1 && s.weeklyGoal <= 7);
     if (s.sessionTemplates !== undefined) {

@@ -1,3 +1,4 @@
+import { StrengthGoals } from '../components/StrengthGoals';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useWorkouts, useWods } from '../lib/hooks';
@@ -44,6 +45,7 @@ export function StrengthScreen() {
         ← Аналитика
       </button>
       <h1 className="text-2xl font-extrabold">Силовой прогресс</h1>
+      <StrengthGoals groups={groups} selected={group?.key} reps={reps} />
       {!group ? (
         <section className="space-y-4 rounded-2xl bg-surface p-4">
           <p>Для первого графика запишите вес и повторы в силовом блоке.</p>
@@ -157,6 +159,12 @@ export function StrengthScreen() {
                   : 'Оценка по Эпли из подходов на 1–10 повторов, кроме выбранного числа. В рекорды не входит.'}
             </p>
           </section>
+          <button
+            className="min-h-11 w-full rounded-xl bg-surface font-bold text-accent"
+            onClick={() => navigate('/calculator')}
+          >
+            Калькулятор блинов →
+          </button>
           {base != null && base > 0 && (
             <details className="rounded-2xl bg-surface px-4">
               <summary className="cursor-pointer py-4 font-bold">Рабочие веса · % от 1ПМ</summary>
@@ -165,13 +173,15 @@ export function StrengthScreen() {
               </p>
               <div className="grid grid-cols-2 gap-x-4 py-3">
                 {percentTable(base).map((p) => (
-                  <div
+                  <button
+                    aria-label={'Собрать ' + p.percent + '% на штанге'}
+                    onClick={() => navigate('/calculator?kg=' + p.weightKg)}
                     key={p.percent}
                     className="flex flex-wrap justify-between border-t border-muted/20 py-2 text-sm"
                   >
                     <span>{p.percent}%</span>
                     <strong>{kg(p.weightKg)}</strong>
-                  </div>
+                  </button>
                 ))}
               </div>
             </details>

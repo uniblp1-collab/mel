@@ -1,5 +1,6 @@
+import { PlateCalculator } from '../components/PlateCalculator';
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useOneRepMaxes } from '../lib/hooks';
 import { useSettingsStore } from '../store/settingsStore';
 import { percentTable } from '../lib/calc';
@@ -13,6 +14,8 @@ function movementIdFor(name: string): string {
 
 export function CalculatorScreen() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [load, setLoad] = useState(params.get('kg') ?? '');
   const oneRms = useOneRepMaxes();
   const { settings } = useSettingsStore();
   const [movement, setMovement] = useState<string>(ONE_RM_MOVEMENTS[0]);
@@ -31,12 +34,20 @@ export function CalculatorScreen() {
 
   return (
     <div className="px-4 pb-8 pt-[calc(env(safe-area-inset-top)+14px)]">
-      <button onClick={() => {if(window.history.state?.idx>0)navigate(-1);else navigate('/');}} className="screen-back mb-3 flex items-center gap-1 text-[13px] font-semibold text-muted">
+      <button
+        onClick={() => {
+          if (window.history.state?.idx > 0) navigate(-1);
+          else navigate('/');
+        }}
+        className="screen-back mb-3 flex items-center gap-1 text-[13px] font-semibold text-muted"
+      >
         <IconChevronLeft size={16} />
         Назад
       </button>
-      <h1 className="mb-5 text-[22px] font-extrabold text-chalk">Калькулятор процентов</h1>
+      <h1 className="mb-5 text-[22px] font-extrabold text-chalk">Калькулятор</h1>
 
+      <PlateCalculator target={load} setTarget={setLoad} />
+      <h2 className="mb-3 text-lg font-bold">Калькулятор процентов</h2>
       <label className="flex flex-col gap-1.5">
         <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">Упражнение</span>
         <select
@@ -71,15 +82,23 @@ export function CalculatorScreen() {
       {table.length > 0 && (
         <div className="mt-5 overflow-hidden rounded-xl bg-surface">
           {table.map((row) => (
-            <div
+            <button
+              type="button"
+              aria-label={'Собрать ' + row.percent + '% на штанге'}
+              onClick={() => {
+                setLoad(String(row.weightKg));
+                window.scrollTo(0, 0);
+              }}
               key={row.percent}
-              className={`flex items-center justify-between px-4 py-3 ${row.percent === 100 ? 'bg-accent/10' : ''}`}
+              className={`flex w-full items-center justify-between px-4 py-3 ${row.percent === 100 ? 'bg-accent/10' : ''}`}
             >
               <span className="text-[13px] font-semibold text-muted">{row.percent}%</span>
-              <span className={`tabular text-[17px] font-bold ${row.percent === 100 ? 'text-accent' : 'text-chalk'}`}>
+              <span
+                className={`tabular text-[17px] font-bold ${row.percent === 100 ? 'text-accent' : 'text-chalk'}`}
+              >
                 {settings.units === 'lb' ? `${kgToLb(row.weightKg)} lb` : `${row.weightKg} кг`}
               </span>
-            </div>
+            </button>
           ))}
         </div>
       )}

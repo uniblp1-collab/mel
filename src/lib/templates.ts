@@ -1,3 +1,4 @@
+import { announce, improvements } from './recordNotices';
 import { blockOrder } from './blockOrder';
 import { values } from './strength';
 import { db } from '../db/db';
@@ -104,7 +105,7 @@ export async function changeTemplate(id: string, plan?: SessionTemplate, clearDr
 export async function recordSession(form: SessionForm, membershipId: string | null) {
   const rootId = crypto.randomUUID();
   const stamp = Date.now();
-  await db.transaction('rw', [db.workouts, db.wods, db.memberships, db.drafts], async () => {
+  const lines = await db.transaction('rw', [db.workouts, db.wods, db.memberships, db.drafts], async () => {
     if (!form.date || !form.blocks.length) throw new Error('Укажите дату и добавьте блок.');
     if (
       form.count &&
@@ -174,6 +175,12 @@ export async function recordSession(form: SessionForm, membershipId: string | nu
     await db.workouts.bulkAdd(entries);
     await recomputeAllPRs(new Set(entries.map(groupKey)));
     await sessionDrafts.delete(form.id);
+    return improvements(
+      await db.workouts.toArray(),
+      entries,
+      new Map(entries.map((w, i) => [w.id, form.blocks[i].name])),
+    );
   });
+  announce(lines);
   notifyDataChanged();
 }

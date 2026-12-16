@@ -4,11 +4,15 @@ import { chronological } from './benchmarks';
 import { performed, volume } from './strength';
 import { epley1RM } from './calc';
 
+export function exerciseKey(w: Pick<Workout, 'wodId' | 'customName' | 'scaling'>) {
+  return JSON.stringify([w.wodId ?? null, w.wodId ? null : w.customName?.trim(), w.scaling]);
+}
+
 export function strengthGroups(rows: Workout[], wods: Wod[]) {
   const names = new Map(wods.map((w) => [w.id, w]));
   const groups = new Map<string, { key: string; label: string; rows: Workout[] }>();
   for (const w of rows.filter((w) => !w.deleted && performed(w).length).sort(chronological)) {
-    const key = JSON.stringify([w.wodId ?? null, w.wodId ? null : w.customName?.trim(), w.scaling]);
+    const key = exerciseKey(w);
     const group = groups.get(key) ?? {
       key,
       label: nameOf(w, names) + ' · ' + (w.scaling === 'rx' ? 'Rx' : 'Scaled'),
