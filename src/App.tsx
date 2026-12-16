@@ -1,3 +1,4 @@
+import { StrengthScreen } from './screens/StrengthScreen';
 import { useEffect, useState } from 'react';
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { initDatabase } from './db/init';
@@ -59,6 +60,7 @@ function ScreenLayout({ onMenu }: { onMenu: () => void }) {
         <Route path="/history" element={<HistoryScreen />} />
         <Route path="/records" element={<RecordsScreen />} />
         <Route path="/benchmarks" element={<BenchmarksScreen />} />
+        <Route path="/strength" element={<StrengthScreen />} />
         <Route path="/stats" element={<StatsScreen />} />
         <Route path="/log" element={<LogScreen />} />
         <Route path="/entry/:id" element={<LogScreen />} />

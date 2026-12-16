@@ -35,6 +35,7 @@ test('static screens, WOD, themes, mobile layout', async ({ page }) => {
       'log',
       'wod/girl-fran',
       'benchmarks',
+      'strength',
       'templates',
       'session?edit=1',
       'calculator',

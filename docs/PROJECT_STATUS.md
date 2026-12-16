@@ -37,3 +37,6 @@
 [Версия 3895f81](https://github.com/uniblp1-collab/mel/commit/3895f81) · [Actions 49778077843](https://github.com/uniblp1-collab/mel/actions/runs/49778077843) · [Таймер](https://uniblp1-collab.github.io/mel/#/timer)
 
 Пресеты разделены по режимам с сохранением формата хранения. 42/42 локально и в Actions, проверены оба сценария на Pages. Для реального iPhone добавлен пункт 19.
+
+## 2.3 · Журнал завершён
+[e7677c8](https://github.com/uniblp1-collab/mel/commit/e7677c8) · [Actions](https://github.com/uniblp1-collab/mel/actions/runs/49780003856). Опубликованы отдых и отметки, сводка, прошлые подходы и порядок блоков. Ручная приёмка iPhone остаётся.
