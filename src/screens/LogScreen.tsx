@@ -250,7 +250,7 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
       setFormat(w.format);
       setResult(w.result);
       setParentWorkoutId(w.parentWorkoutId);
-      setSets(w.sets ?? []);
+      setSets(w.sets ?? Array.from({ length: w.plannedSets ?? 0 }, () => ({})));
       setScaling(w.scaling);
       setRpe(w.rpe);
       setNotes(w.notes);
@@ -289,7 +289,7 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
       setFormat(w.format);
       setScaling(w.scaling);
       setTrack(w.track);
-      if (w.sets?.length) setSets(w.sets.map(() => ({})));
+      setSets(Array.from({ length: w.sets?.length ?? w.plannedSets ?? 0 }, () => ({})));
       setResult({});
       setLoaded(true);
     })();
@@ -466,7 +466,9 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
       setFormError('Верните формат Strength или удалите дополнительные подходы перед сменой формата.');
       return;
     }
+    const blankSets = sets.length > 0 && sets.every((s) => s.weightKg == null && s.reps == null);
     if (
+      !blankSets &&
       sets.some(
         (s) =>
           s.weightKg == null ||
@@ -480,11 +482,12 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
       setFormError('Укажите вес и целое число повторений в каждом подходе.');
       return;
     }
-    const bestSet = sets.length
-      ? sets.reduce((a, b) =>
-          b.weightKg! > a.weightKg! || (a.weightKg === b.weightKg && b.reps! > a.reps!) ? b : a,
-        )
-      : undefined;
+    const bestSet =
+      sets.length && !blankSets
+        ? sets.reduce((a, b) =>
+            b.weightKg! > a.weightKg! || (a.weightKg === b.weightKg && b.reps! > a.reps!) ? b : a,
+          )
+        : undefined;
     setSaving(true);
     try {
       const blob = photoFile ? await compressImage(photoFile) : null;
@@ -501,8 +504,9 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
           customName: effectiveCustomName,
           format,
           resultType,
-          result: bestSet ?? result,
-          sets: sets.length ? sets : undefined,
+          result: blankSets ? {} : (bestSet ?? result),
+          sets: bestSet ? sets : undefined,
+          plannedSets: blankSets ? sets.length : undefined,
           parentWorkoutId,
           scaling,
           notes,

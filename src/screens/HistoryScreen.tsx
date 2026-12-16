@@ -72,7 +72,27 @@ export function HistoryScreen() {
             }
           />
         ) : (
-          filtered.map((w) => <WorkoutCard key={w.id} workout={w} wodName={nameFor(w)} showDate />)
+          filtered.map((w) => (
+            <div key={w.id} className="rounded-2xl bg-surface">
+              <WorkoutCard workout={w} wodName={nameFor(w)} showDate="year" />
+              <div className="grid grid-cols-2 border-t border-white/10 text-xs font-bold">
+                <button
+                  className="min-h-11 text-accent"
+                  onClick={() => navigate('/session?from=' + encodeURIComponent(w.parentWorkoutId ?? w.id))}
+                >
+                  Повторить целиком
+                </button>
+                <button
+                  className="min-h-11"
+                  onClick={() =>
+                    navigate('/session?edit=1&from=' + encodeURIComponent(w.parentWorkoutId ?? w.id))
+                  }
+                >
+                  В шаблоны
+                </button>
+              </div>
+            </div>
+          ))
         )}
       </div>
     </div>

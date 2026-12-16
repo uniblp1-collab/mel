@@ -187,6 +187,20 @@ export function BoardScreen() {
                 >
                   Добавить блок
                 </button>
+                <div className="grid grid-cols-2 gap-2 text-sm font-bold">
+                  <button
+                    className="min-h-11 rounded-xl bg-surface"
+                    onClick={() => navigate('/session?from=' + encodeURIComponent(root.id))}
+                  >
+                    Повторить целиком
+                  </button>
+                  <button
+                    className="min-h-11 rounded-xl bg-surface"
+                    onClick={() => navigate('/session?edit=1&from=' + encodeURIComponent(root.id))}
+                  >
+                    В шаблоны
+                  </button>
+                </div>
               </article>
             );
           })
@@ -205,6 +219,12 @@ export function BoardScreen() {
           <IconPlus size={19} />
           Записать тренировку
         </button>
+        <button
+          className="min-h-11 rounded-xl bg-surface text-sm font-bold"
+          onClick={() => navigate('/templates')}
+        >
+          Шаблоны тренировок
+        </button>
       </section>
       {past.length > 0 && (
         <section aria-label="В этот день год назад" className="rounded-2xl bg-accent/10 p-3">
@@ -222,6 +242,14 @@ export function BoardScreen() {
               >
                 Повторить
               </button>
+              {!w.parentWorkoutId && past.some((x) => x.parentWorkoutId === w.id) && (
+                <button
+                  className="w-full text-sm font-bold"
+                  onClick={() => navigate('/session?from=' + encodeURIComponent(w.id))}
+                >
+                  Повторить целиком
+                </button>
+              )}
             </div>
           ))}
         </section>
@@ -236,6 +264,16 @@ export function BoardScreen() {
           >
             Повторить комплекс
           </button>
+          {!selectedWorkouts.some((w) => w.id === latest.id) && (
+            <button
+              className="min-h-11 rounded-xl bg-surface text-sm font-bold"
+              onClick={() =>
+                navigate('/session?from=' + encodeURIComponent(latest.parentWorkoutId ?? latest.id))
+              }
+            >
+              Повторить целиком
+            </button>
+          )}
         </section>
       )}
       <div className="grid grid-cols-2 gap-2">

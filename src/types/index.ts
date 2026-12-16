@@ -51,6 +51,7 @@ export interface StrengthSet {
 }
 
 export interface Workout extends Syncable {
+  plannedSets?: number;
   parentWorkoutId?: string;
   sets?: StrengthSet[];
   id: string;
@@ -181,7 +182,18 @@ export interface Photo {
 }
 
 export interface TimerRecord {id:string;date:string;mode:'fortime'|'amrap'|'emom'|'tabata';seconds:number;plannedSeconds:number|null;intervalSeconds?:number;rounds?:number;workSeconds?:number;restSeconds?:number;}
+export interface TemplateBlock extends Pick<Workout,'wodId'|'format'|'resultType'|'scaling'|'track'|'movements'> {
+  name:string;
+  setCount:number;
+}
+export interface SessionTemplate {
+  id:string;
+  name:string;
+  blocks:TemplateBlock[];
+  count:boolean;
+}
 export interface Settings {
+  sessionTemplates?:SessionTemplate[];
   id: string;
   units: 'kg' | 'lb';
   sex: 'male' | 'female';

@@ -39,6 +39,13 @@ export function validateBackup(p: ExportPayload, legacy = false) {
           !w.membershipId,
       );
     }
+    if (w.plannedSets !== undefined)
+      check(
+        w.format === 'Strength' &&
+          Number.isInteger(w.plannedSets) &&
+          w.plannedSets > 0 &&
+          w.plannedSets <= 1000,
+      );
     if (w.sets !== undefined)
       check(
         w.format === 'Strength' &&
@@ -85,6 +92,39 @@ export function validateBackup(p: ExportPayload, legacy = false) {
     );
     if (s.weeklyGoal !== undefined)
       check(Number.isInteger(s.weeklyGoal) && s.weeklyGoal >= 1 && s.weeklyGoal <= 7);
+    if (s.sessionTemplates !== undefined) {
+      rows(s.sessionTemplates);
+      for (const template of s.sessionTemplates) {
+        check(
+          text(template.name) &&
+            template.name.trim() &&
+            typeof template.count === 'boolean' &&
+            Array.isArray(template.blocks) &&
+            template.blocks.length,
+        );
+        for (const b of template.blocks) {
+          check(
+            b &&
+              text(b.name) &&
+              b.name.trim() &&
+              (b.wodId === null || text(b.wodId)) &&
+              format(b.format) &&
+              ['rx', 'scaled'].includes(b.scaling) &&
+              ['metcon', 'strength', 'gymnastics', 'custom'].includes(b.track) &&
+              ['time', 'rounds_reps', 'weight_reps', 'emom_minutes', 'max_reps'].includes(b.resultType) &&
+              Number.isInteger(b.setCount) &&
+              b.setCount >= 0 &&
+              b.setCount <= 1000 &&
+              (!b.setCount || b.format === 'Strength'),
+          );
+          if (b.movements !== undefined)
+            check(
+              Array.isArray(b.movements) &&
+                b.movements.every((m) => m && text(m.nameRu) && text(m.movementId)),
+            );
+        }
+      }
+    }
     if (s.timerHistory !== undefined) {
       rows(s.timerHistory);
       for (const t of s.timerHistory)
@@ -104,6 +144,7 @@ export function emptyJournal(p: ExportPayload) {
       list?.some((item) => !item.deleted),
     ) &&
     !p.settings?.timerHistory?.length &&
+    !p.settings?.sessionTemplates?.length &&
     !p.levelConfig?.baselineCount &&
     !p.wods.some((w) => w.category === 'custom' && !w.deleted)
   );

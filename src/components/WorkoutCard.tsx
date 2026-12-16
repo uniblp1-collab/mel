@@ -34,7 +34,7 @@ export function WorkoutCard({ workout, wodName, showDate }: Props) {
             {showDate && <span>{formatDate(workout.date)}{showDate === 'year' && ' ' + workout.date.slice(0,4)}</span>}
             <span className="uppercase">{workout.scaling === 'rx' ? 'Rx' : 'Scaled'}</span>
             {workout.parentWorkoutId && <span>Блок</span>}
-            {workout.sets?.length ? <span>Подходов · {workout.sets.length}</span> : null}
+            {workout.sets?.length ? <span>Подходов · {workout.sets.length}</span> : workout.plannedSets ? <span>План · {workout.plannedSets} подх.</span> : null}
             {workout.rpe != null && <span>RPE {workout.rpe}</span>}
           </div>
         </div>

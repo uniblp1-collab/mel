@@ -6,6 +6,7 @@ import { useSyncStore } from './store/syncStore';
 import { Header } from './components/Header';
 import { Drawer } from './components/Drawer';
 import { BottomNav } from './components/BottomNav';
+import { TemplatesScreen, SessionScreen } from './screens/TemplatesScreen';
 import { BoardScreen } from './screens/BoardScreen';
 import { HistoryScreen } from './screens/HistoryScreen';
 import { LogScreen } from './screens/LogScreen';
@@ -53,6 +54,8 @@ function ScreenLayout({ onMenu }: { onMenu: () => void }) {
       {showChrome && <Header title={title} onMenu={onMenu} />}
       <Routes>
         <Route path="/" element={<BoardScreen />} />
+        <Route path="/templates" element={<TemplatesScreen />} />
+        <Route path="/session" element={<SessionScreen />} />
         <Route path="/history" element={<HistoryScreen />} />
         <Route path="/records" element={<RecordsScreen />} />
         <Route path="/benchmarks" element={<BenchmarksScreen />} />

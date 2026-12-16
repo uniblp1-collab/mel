@@ -9,6 +9,7 @@ export class SessionChanged extends Error {}
 export interface WorkoutDraft {
   parentWorkoutId?: string;
   sets?: Workout['sets'];
+  plannedSets?: number;
   id?: string;
   date: string;
   wodId: string | null;
@@ -49,6 +50,7 @@ export async function saveWorkout(draft: WorkoutDraft): Promise<Workout> {
   const candidate: Workout = {
     parentWorkoutId: draft.parentWorkoutId,
     sets: draft.sets,
+    plannedSets: draft.plannedSets,
     id,
     date: draft.date,
     wodId: draft.wodId,

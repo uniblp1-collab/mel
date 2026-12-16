@@ -35,6 +35,8 @@ test('static screens, WOD, themes, mobile layout', async ({ page }) => {
       'log',
       'wod/girl-fran',
       'benchmarks',
+      'templates',
+      'session?edit=1',
       'calculator',
       'timer',
       'membership',
@@ -242,13 +244,18 @@ test('restore all tables, reject damaged snapshots, isolate keys and retry', asy
   await click(page, '+ Свой комплекс');
   await page.locator('[data-workout-name]').fill('Vault strength');
   await page.getByLabel('Формат').selectOption('Strength');
-  await click(page,'Добавить подход');
-  for(const n of [1,2]){
-    await page.getByLabel('Вес подхода '+n).fill(String(80+n));
-    await page.getByLabel('Повторы подхода '+n).fill('5');
+  await click(page, 'Добавить подход');
+  for (const n of [1, 2]) {
+    await page.getByLabel('Вес подхода ' + n).fill(String(80 + n));
+    await page.getByLabel('Повторы подхода ' + n).fill('5');
   }
-  await click(page,'Сохранить');
+  await click(page, 'Сохранить');
   await expect(page).toHaveURL(/pr-celebration/);
+  await go(page, '');
+  await click(page, 'В шаблоны');
+  await page.getByLabel('Название шаблона').fill('Backup plan');
+  await click(page, 'Сохранить шаблон');
+  await expect(page.getByText('Backup plan')).toBeVisible();
   await go(page, 'settings');
   const expected = await snapshot(page);
   expect(expected.workouts).toHaveLength(2);
@@ -288,6 +295,9 @@ test('restore all tables, reject damaged snapshots, isolate keys and retry', asy
     await fresh.reload();
     await expect(fresh.locator('html')).toHaveAttribute('data-theme', 'dark');
     expect(await snapshot(fresh)).toEqual(expected);
+    await go(fresh, 'templates');
+    await click(fresh, 'Начать тренировку');
+    await expect(fresh.getByLabel('Вес подхода 2')).toHaveValue('');
     await go(fresh, 'timer');
     await expect(fresh.getByText('0:43')).toBeVisible();
   } finally {
@@ -367,6 +377,17 @@ test('offline PWA reload', async ({ browser }) => {
         p.evaluate(async () => (await document.fonts.load('16px "Inter Variable"', 'Тренировка')).length),
       )
       .toBeGreaterThan(0);
+    await click(p, 'Шаблоны тренировок');
+    await click(p, 'Создать шаблон');
+    await click(p, 'Добавить блок');
+    await click(p, '+ Свой комплекс');
+    await p.getByLabel('Название блока 1').fill('Без сети');
+    await p.getByLabel('Название шаблона').fill('Офлайн');
+    await click(p, 'Сохранить шаблон');
+    await expect(p.getByText('Офлайн', { exact: true })).toBeVisible();
+    await p.reload();
+    await click(p, 'Начать тренировку');
+    await expect(p.getByLabel('Название блока 1')).toHaveValue('Без сети');
     await go(p, 'benchmarks');
     await p.reload();
     await p.getByRole('button', { name: /Fran/ }).click();

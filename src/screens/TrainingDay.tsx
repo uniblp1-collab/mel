@@ -84,6 +84,14 @@ function DayEntry({
           </button>
         </>
       )}
+      {!w.parentWorkoutId && (
+        <button
+          className="mt-2 min-h-11 w-full text-sm font-bold text-accent"
+          onClick={() => navigate('/session?from=' + encodeURIComponent(w.id))}
+        >
+          Повторить целиком
+        </button>
+      )}
     </article>
   );
 }

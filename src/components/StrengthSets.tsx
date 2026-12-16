@@ -81,6 +81,7 @@ export function StrengthSets({
       ))}
       <button
         className="min-h-11 w-full rounded-xl bg-surface-2 text-sm font-bold"
+        disabled={sets.length >= 1000}
         onClick={() => onChange([...sets, {}])}
       >
         Добавить подход
