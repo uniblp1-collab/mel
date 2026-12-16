@@ -76,7 +76,9 @@ test('one visit per multi-block workout, draft and deletion of first block', asy
   await page.reload();
   await expect(page.getByText('Блоков · 2')).toBeVisible();
   await page.getByRole('button', { name: 'Повторить целиком', exact: true }).click();
-  await expect(page.locator('article').first()).toContainText('Присед');
+  await expect(page).toHaveURL(/#\/session\?from=/);
+  await expect(page.getByLabel('Название блока 1', {exact:true})).toHaveValue('Присед');
+  await expect(page.getByLabel('Название блока 2', {exact:true})).toHaveValue('Разминка');
   await page.goto('/#/stats');
   await expect(page.getByText('Тренировок', { exact: true }).locator('..')).toContainText('1');
   await page.goto('/#/');
