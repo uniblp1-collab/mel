@@ -1,9 +1,17 @@
+import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import type { Page } from '@playwright/test';
-import worker from './worker.js';
+import worker from '../../worker/index.js';
 
 // Local adapter for the SQL used by the deployed handler. No Cloudflare connection.
-export function vault() {
+export function vault(deny = '') {
+  const limiter = (name: string) => ({ limit: async () => ({ success: deny !== name }) });
+  const limits = {
+    IP: limiter('IP'),
+    READ: limiter('READ'),
+    WRITE: limiter('WRITE'),
+    CREATE: limiter('CREATE'),
+  };
   const sql = new DatabaseSync(':memory:');
   sql.exec(
     'CREATE TABLE backups(vault TEXT, version INTEGER, created_at TEXT, payload TEXT, PRIMARY KEY(vault, version))',
@@ -16,7 +24,8 @@ export function vault() {
           return {
             first: () => stmt.get(...args),
             all: () => ({ results: stmt.all(...args) }),
-            run: () => stmt.run(...args),
+            run: () =>
+              query.startsWith('SELECT') ? { results: stmt.all(...args) } : { meta: stmt.run(...args) },
           };
         },
       };
@@ -24,8 +33,9 @@ export function vault() {
     batch(ops: { run: () => unknown }[]) {
       sql.exec('BEGIN');
       try {
-        ops.forEach((op) => op.run());
+        const results = ops.map((op) => op.run());
         sql.exec('COMMIT');
+        return results;
       } catch (e) {
         sql.exec('ROLLBACK');
         throw e;
@@ -33,14 +43,14 @@ export function vault() {
     },
   };
   const state = {
-    request(path: string, key: string, body?: string) {
+    request(path: string, key: string, body?: string, bare = false) {
       return worker.fetch(
         new Request('https://local.invalid/' + path, {
           method: body === undefined ? 'GET' : 'POST',
-          headers: { Authorization: 'Bearer ' + key },
+          headers: { Authorization: bare ? key : 'Bearer ' + key, 'Content-Type': 'application/json' },
           body,
         }),
-        { DB },
+        { DB, ...limits },
       );
     },
     fail: false,
@@ -53,14 +63,29 @@ export function vault() {
         if (url.hostname !== '45rep-backup.uniblp1.workers.dev') return route.abort();
         if (req.method() === 'POST') state.posts++;
         if (state.fail) return route.abort();
-        const response = await worker.fetch(
-          new Request(url, {
-            headers: { ...req.headers(), origin: 'https://uniblp1-collab.github.io' },
-            method: req.method(),
-            body: req.postData() ?? undefined,
-          }),
-          { DB },
-        );
+        // Remote runs require a disposable, access-controlled QA Worker.
+        const stage = process.env.REP_QA_WORKER;
+        if (stage && !/^45rep-qa-[a-f0-9]{10}$/.test(stage)) throw new Error('Invalid QA endpoint');
+        const response = stage
+          ? await fetch('https://' + stage + '.uniblp1.workers.dev' + url.pathname + url.search, {
+              redirect: 'error',
+              method: req.method(),
+              body: req.postData() ?? undefined,
+              headers: {
+                'X-QA': readFileSync(process.env.REP_QA_ACCESS!, 'utf8'),
+                origin: 'https://uniblp1-collab.github.io',
+                authorization: req.headers().authorization,
+                'Content-Type': 'application/json',
+              },
+            })
+          : await worker.fetch(
+              new Request(url, {
+                headers: { ...req.headers(), origin: 'https://uniblp1-collab.github.io' },
+                method: req.method(),
+                body: req.postData() ?? undefined,
+              }),
+              { DB, ...limits },
+            );
         const data = await response.json();
         if (data.payload && state.corrupt) delete data.payload.memberships;
         await route.fulfill({

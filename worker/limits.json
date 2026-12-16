@@ -1,0 +1,6 @@
+{
+  "IP": { "namespace_id": "452101", "simple": { "limit": 120, "period": 60 } },
+  "READ": { "namespace_id": "452102", "simple": { "limit": 60, "period": 60 } },
+  "WRITE": { "namespace_id": "452103", "simple": { "limit": 12, "period": 60 } },
+  "CREATE": { "namespace_id": "452104", "simple": { "limit": 3, "period": 60 } }
+}

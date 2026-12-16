@@ -471,18 +471,29 @@ test('reminder, ICS, JSON, CSV and import', async ({ page }) => {
   const json = await download('Экспорт в JSON');
   expect((await download('Экспорт в CSV')).suggestedFilename()).toMatch(/\.csv$/);
   page.once('dialog', (d) => d.accept());
-  await page
-    .locator('input[type=file]')
-    .setInputFiles({
-      name: 'qa.json',
-      mimeType: 'application/json',
-      buffer: await (await import('node:fs/promises')).readFile(await json.path()),
-    });
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'qa.json',
+    mimeType: 'application/json',
+    buffer: await (await import('node:fs/promises')).readFile(await json.path()),
+  });
   await expect(page.getByText('Импорт завершён успешно.')).toBeVisible();
   await go(page, 'reminders');
   await expect(page.getByText('QA event')).toBeVisible();
 });
 
+const sample = {
+  schema: 2,
+  workouts: [],
+  wods: [],
+  oneRepMaxes: [],
+  bodyWeights: [],
+  movements: [],
+  attendances: [],
+  memberships: [],
+  reminders: [],
+  settings: { id: 'main', theme: 'light', units: 'kg' },
+  levelConfig: { id: 'main', baselineCount: 0, ladder: [] },
+};
 test('local Worker enforces vault scope, size and version retention', async () => {
   const api = vault();
   const key = randomBytes(32).toString('hex');
@@ -490,7 +501,7 @@ test('local Worker enforces vault scope, size and version retention', async () =
   expect((await api.request('backups', 'bad')).status).toBe(401);
   expect((await api.request('backup', key, 'X'.repeat(750001))).status).toBe(413);
   for (let n = 1; n <= 31; n++) {
-    const payload = { schema: 2, workouts: [], wods: [], oneRepMaxes: [], bodyWeights: [], n };
+    const payload = { ...sample, n };
     const result = await api.request('backup', key, JSON.stringify(payload));
     expect((await result.json()).version).toBe(n);
   }
@@ -499,4 +510,57 @@ test('local Worker enforces vault scope, size and version retention', async () =
   expect(versions[0].version).toBe(31);
   expect((await api.request('backup?version=1', key)).status).toBe(404);
   expect((await api.request('backup?version=31', unrelated)).status).toBe(404);
+});
+
+test('API rejects bare keys, incomplete snapshots, bad versions and duplicate writes', async () => {
+  const api = vault();
+  const key = randomBytes(32).toString('hex');
+  const body = JSON.stringify(sample);
+  expect((await api.request('backups', key, undefined, true)).status).toBe(401);
+  expect((await api.request('backup', key, '{"schema":2}')).status).toBe(400);
+  expect((await api.request('backup?version=0', key)).status).toBe(400);
+  expect((await api.request('backup', key, body)).status).toBe(201);
+  expect((await api.request('backup', key, body)).status).toBe(200);
+  expect((await (await api.request('backups', key)).json()).backups).toHaveLength(1);
+});
+
+test('each rate limit rejects before write', async () => {
+  const key = randomBytes(32).toString('hex');
+  for (const name of ['IP', 'READ', 'WRITE', 'CREATE']) {
+    const api = vault(name);
+    const res =
+      name === 'READ'
+        ? await api.request('backups', key)
+        : await api.request('backup', key, JSON.stringify(sample));
+    expect(res.status).toBe(429);
+    expect(res.headers.get('Retry-After')).toBe('60');
+    if (name === 'WRITE' || name === 'CREATE')
+      expect((await (await api.request('backups', key)).json()).backups).toEqual([]);
+  }
+});
+
+test('429 preserves local settings and shows retry instructions', async ({ page }) => {
+  const api = vault('WRITE');
+  await api.attach(page);
+  await go(page, 'settings');
+  await expect(page.getByText('Создать облачное хранилище')).toBeVisible();
+  const before = await snapshot(page);
+  await click(page, 'Создать облачное хранилище');
+  await expect(page.getByText(/Повторите через минуту/)).toBeVisible();
+  expect(await snapshot(page)).toEqual(before);
+});
+
+test('unconfirmed write cannot display success', async ({ page }) => {
+  await page.route('https://45rep-backup.uniblp1.workers.dev/**', (route) =>
+    route.fulfill({
+      status: 200,
+      body: '<html>Unavailable</html>',
+      contentType: 'text/html',
+      headers: { 'access-control-allow-origin': '*' },
+    }),
+  );
+  await go(page, 'settings');
+  await click(page, 'Создать облачное хранилище');
+  await expect(page.getByText(/Сервис не подтвердил операцию/)).toBeVisible();
+  await expect(page.getByText('Копия сохранена')).toHaveCount(0);
 });
