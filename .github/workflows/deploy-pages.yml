@@ -32,7 +32,14 @@ jobs:
       - run: node scripts/gen-icons.mjs
       - run: npm run lint
       - run: npm run build
-      - run: npx playwright install --with-deps --only-shell chromium
+      - name: Select browser for Playwright
+        timeout-minutes: 5
+        run: |
+          if command -v google-chrome && google-chrome --version; then
+            echo "PW_CHANNEL=chrome" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps --only-shell chromium
+          fi
       - run: npm run test:e2e
       - run: echo "$GITHUB_SHA" > dist/revision.txt
       - uses: actions/configure-pages@v5
