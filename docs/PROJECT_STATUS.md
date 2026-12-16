@@ -11,7 +11,12 @@
 ## Публикация 2.1, 15.12.2026
 [Версия 643aa37](https://github.com/uniblp1-collab/mel/commit/643aa37f9962b9cfb6a9520023ea5d2ad5dfff60) и [Actions 49589004983](https://github.com/uniblp1-collab/mel/actions/runs/49589004983). Проверки 32/32. Worker 45rep-backup обновлён на прежней D1. Изолированная проверка восстановления на облачной D1 прошла, стенд удалён. Следующий шаг — [проверка iPhone](qa/IPHONE.md).
 
-## Текущая публикация 2.1 · 16.12.2026
+## Публикация 2.1 · 16.12.2026
 [Версия 0c7432b](https://github.com/uniblp1-collab/mel/commit/0c7432b6a66e43d92448ae2e3f1716c998e038a4) · [Actions 49724871570](https://github.com/uniblp1-collab/mel/actions/runs/49724871570) · [Аналитика](https://uniblp1-collab.github.io/mel/#/stats)
 
 Календарь с деталями дня и сравнением прошлогодних попыток опубликован и проверен на Pages. 33/33 локально и в Actions. Схема mel-db и API без изменений относительно 643aa37. Осталась проверка на реальном iPhone по [чек-листу](qa/IPHONE.md), включая пункт 04а.
+
+## Текущая публикация 2.2 · 16.12.2026
+[Версия 0dfbc27](https://github.com/uniblp1-collab/mel/commit/0dfbc274905ebbe043c628cd61fe3bea840cf953) · [Actions 49728223718](https://github.com/uniblp1-collab/mel/actions/runs/49728223718) · [Бенчмарки](https://uniblp1-collab.github.io/mel/#/benchmarks)
+
+Первый этап 2.2 опубликован. Сводка и паспорт WOD, сравнение по годам, история, фильтры, подсказка и повтор. Исправлен расчёт рекордов затронутых групп. Схема mel-db, адрес приложения и резервирование сохранены. 36/36 локально и в Actions. Остаются [проверка iPhone](qa/IPHONE.md), выбор двух произвольных лет и карточка годовщины на главной. Далее — многоблочные тренировки по [плану](ROADMAP.md).
