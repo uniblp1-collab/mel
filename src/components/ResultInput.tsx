@@ -145,13 +145,11 @@ export function ResultInput({ resultType, result, onChange }: Props) {
 
   if (resultType === 'emom_minutes') {
     return (
-      <NumberField
-        label="Завершено минут"
-        value={result.emomMinutes}
-        onChange={(v) => onChange({ ...result, emomMinutes: v })}
-        placeholder="0"
-        suffix="мин"
-      />
+      <div className="space-y-1">
+        <p className="text-xs text-muted">Время EMOM · минуты и секунды</p>
+        <TimeField seconds={result.emomMinutes == null ? undefined : Math.round(result.emomMinutes * 60)}
+          onChange={s=>onChange({...result,emomMinutes:s==null?undefined:s/60})}/>
+      </div>
     );
   }
 

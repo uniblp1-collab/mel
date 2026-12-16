@@ -35,7 +35,9 @@ export function comparison(w: Workout, previous: Workout) {
   if (w.resultType === 'max_reps' && a.reps != null && b.reps != null)
     return signed(a.reps - b.reps, 'повт.');
   if (w.resultType === 'emom_minutes' && a.emomMinutes != null && b.emomMinutes != null)
-    return signed(a.emomMinutes - b.emomMinutes, 'мин');
+    return Number.isInteger(a.emomMinutes - b.emomMinutes)
+      ? signed(a.emomMinutes - b.emomMinutes, 'мин')
+      : signed(Math.round((a.emomMinutes - b.emomMinutes)*60), 'с');
   return '';
 }
 

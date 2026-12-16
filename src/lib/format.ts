@@ -25,7 +25,8 @@ export function formatResult(result: Result, resultType: ResultType): string {
       if (result.weightKg == null) return '—';
       return result.reps ? `${result.weightKg} кг × ${result.reps}` : `${result.weightKg} кг`;
     case 'emom_minutes':
-      return result.emomMinutes != null ? `${result.emomMinutes} мин` : '—';
+      if (!result.emomMinutes) return '—';
+      return Number.isInteger(result.emomMinutes) ? result.emomMinutes+' мин' : formatTime(Math.round(result.emomMinutes * 60));
     case 'max_reps':
       return result.reps != null ? `${result.reps} повт.` : '—';
     default:

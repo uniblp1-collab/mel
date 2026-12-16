@@ -170,7 +170,7 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
       ? draft.result
       : fromTimer
         ? timerFormat === 'EMOM'
-          ? { emomMinutes: Math.floor(timerSeconds / 60) }
+          ? { emomMinutes: timerSeconds / 60 }
           : timerFormat === 'AMRAP'
             ? {}
             : { timeSeconds: timerSeconds }
