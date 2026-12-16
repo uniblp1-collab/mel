@@ -10,7 +10,8 @@ import type { LogDraft, Result, Scaling, TrackTag, Wod, WodFormat, WorkoutMoveme
 import { WodPicker } from './WodPicker';
 import { ResultInput } from '../components/ResultInput';
 import { MovementPicker } from '../components/MovementPicker';
-import { saveWorkout, deleteWorkout } from '../lib/saveWorkout';
+import { StrengthSets } from '../components/StrengthSets';
+import { saveWorkout, deleteWorkout, SessionChanged } from '../lib/saveWorkout';
 import { notifyDataChanged } from '../store/syncStore';
 import { describeMovements } from '../lib/movements';
 import { IconCamera, IconClose, IconPlus, IconStar, IconTrash } from '../components/Icons';
@@ -125,6 +126,10 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
   const { id } = useParams();
   const isEdit = Boolean(id);
   const [params] = useSearchParams();
+  const [parentWorkoutId, setParentWorkoutId] = useState<string | undefined>(
+    draft ? draft.parentWorkoutId : isEdit ? undefined : params.get('block') || undefined,
+  );
+  const [sets, setSets] = useState<NonNullable<LogDraft['sets']>>(draft?.sets ?? []);
   const repeat = params.get('repeat');
   const pickedDate = params.get('date');
   const initialWod = params.get('wod');
@@ -201,11 +206,30 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
 
   const resultType = useMemo(() => resultTypeForFormat(format), [format]);
   const history = useWorkoutsForWod(selectedWod?.id ?? '');
+  const priorSets = useMemo(() => {
+    if (isEdit || format !== 'Strength') return;
+    return history
+      .filter(
+        (w) =>
+          w.date <= date &&
+          w.sets?.length &&
+          w.scaling === scaling &&
+          (selectedWod
+            ? w.wodId === selectedWod.id
+            : !w.wodId && customName?.trim() && w.customName === customName.trim()),
+      )
+      .sort(chronological)
+      .at(-1)?.sets;
+  }, [history, selectedWod, customName, scaling, date, format, isEdit]);
   const series = variant({ format, resultType, scaling, result });
   const previous = useMemo(() => {
     if (!selectedWod || isEdit) return;
-    return history.filter(w => w.wodId === selectedWod.id && w.date <= date &&
-      variant(w) === series && scoreText(w) !== '—').sort(chronological).at(-1);
+    return history
+      .filter(
+        (w) => w.wodId === selectedWod.id && w.date <= date && variant(w) === series && scoreText(w) !== '—',
+      )
+      .sort(chronological)
+      .at(-1);
   }, [selectedWod, isEdit, history, series, date]);
 
   useEffect(() => {
@@ -225,6 +249,8 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
       setMovements(w.movements ?? []);
       setFormat(w.format);
       setResult(w.result);
+      setParentWorkoutId(w.parentWorkoutId);
+      setSets(w.sets ?? []);
       setScaling(w.scaling);
       setRpe(w.rpe);
       setNotes(w.notes);
@@ -263,6 +289,7 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
       setFormat(w.format);
       setScaling(w.scaling);
       setTrack(w.track);
+      if (w.sets?.length) setSets(w.sets.map(() => ({})));
       setResult({});
       setLoaded(true);
     })();
@@ -292,6 +319,8 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
     if (!isEdit && customName === null && !selectedWod) return;
     const value = {
       id: draftId,
+      sets,
+      parentWorkoutId,
       selectedWod,
       customName,
       movements,
@@ -340,6 +369,8 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
     loaded,
     draft,
     draftId,
+    sets,
+    parentWorkoutId,
     isEdit,
     selectedWod,
     customName,
@@ -431,6 +462,29 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
       setFormError('Проверьте числовые значения результата.');
       return;
     }
+    if (sets.length && format !== 'Strength') {
+      setFormError('Верните формат Strength или удалите дополнительные подходы перед сменой формата.');
+      return;
+    }
+    if (
+      sets.some(
+        (s) =>
+          s.weightKg == null ||
+          !Number.isFinite(s.weightKg) ||
+          s.weightKg < 0 ||
+          !Number.isInteger(s.reps) ||
+          !s.reps ||
+          s.reps < 1,
+      )
+    ) {
+      setFormError('Укажите вес и целое число повторений в каждом подходе.');
+      return;
+    }
+    const bestSet = sets.length
+      ? sets.reduce((a, b) =>
+          b.weightKg! > a.weightKg! || (a.weightKg === b.weightKg && b.reps! > a.reps!) ? b : a,
+        )
+      : undefined;
     setSaving(true);
     try {
       const blob = photoFile ? await compressImage(photoFile) : null;
@@ -447,7 +501,9 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
           customName: effectiveCustomName,
           format,
           resultType,
-          result,
+          result: bestSet ?? result,
+          sets: sets.length ? sets : undefined,
+          parentWorkoutId,
           scaling,
           notes,
           rpe,
@@ -464,7 +520,11 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
       finished.current = true;
       notifyDataChanged();
       navigate(!isEdit && saved.isPR ? `/pr-celebration/${saved.id}` : '/', { replace: true });
-    } catch {
+    } catch (error) {
+      if (error instanceof SessionChanged) {
+        setFormError('Тренировка изменилась. Проверьте дату и состав блоков в журнале. Черновик сохранён.');
+        return;
+      }
       setFormError('Не удалось сохранить тренировку. Проверьте фото и свободное место.');
     } finally {
       setSaving(false);
@@ -560,6 +620,7 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
             <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">Дата</span>
             <input
               type="date"
+              disabled={!!parentWorkoutId}
               value={date}
               onChange={(e) => setDate(e.target.value)}
               className="w-full min-w-0 appearance-none rounded-xl bg-surface px-3.5 py-3 text-[15px] text-chalk outline-none"
@@ -658,48 +719,91 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
           </div>
         )}
 
-        {previous && (
+        {previous && !sets.length && (
           <p className="rounded-xl bg-surface px-3 py-2 text-sm text-muted">
-            В прошлый раз · {formatDate(previous.date)} {previous.date.slice(0, 4)} · {scaling === 'rx' ? 'Rx' : 'Scaled'}
+            В прошлый раз · {formatDate(previous.date)} {previous.date.slice(0, 4)} ·{' '}
+            {scaling === 'rx' ? 'Rx' : 'Scaled'}
             <strong className="ml-2 text-chalk">{scoreText(previous)}</strong>
           </p>
         )}
-        <ResultInput resultType={resultType} result={result} onChange={setResult} />
-        <p className="text-xs text-muted">
-          Без результата: можно сохранить посещение без числового показателя; PR не начисляется.
-        </p>
+        {format === 'Strength' && sets.length ? (
+          <StrengthSets
+            sets={sets}
+            previous={priorSets}
+            onChange={(next) => {
+              if (next.length === 1) {
+                setResult(next[0]);
+                setSets([]);
+              } else setSets(next);
+            }}
+          />
+        ) : (
+          <>
+            <ResultInput resultType={resultType} result={result} onChange={setResult} />
+            {format === 'Strength' && (
+              <button
+                className="min-h-11 rounded-xl bg-surface text-sm font-bold"
+                onClick={() => setSets([{ weightKg: result.weightKg, reps: result.reps }, {}])}
+              >
+                Добавить подход
+              </button>
+            )}
+          </>
+        )}
+        {!sets.length && (
+          <p className="text-xs text-muted">Можно сохранить запись без результата. Она не станет рекордом.</p>
+        )}
         {formError && (
           <p role="alert" className="text-sm text-danger">
             {formError}
           </p>
         )}
 
-        <button
-          onClick={() => setCountsAsTraining((v) => !v)}
-          className="flex items-center justify-between rounded-xl bg-surface px-4 py-3 text-left"
-        >
-          <div className="min-w-0">
-            <span className="block text-[14px] font-semibold text-chalk">
-              {active ? 'Засчитать посещение и списать занятие' : 'Засчитать как посещение'}
-            </span>
-            <span className="text-[12px] text-muted">
-              {active
-                ? 'Учитывается в цели и уровне; 1 занятие для лимитного абонемента'
-                : 'Учитывается в недельной цели и уровне'}
-            </span>
+        {parentWorkoutId ? (
+          <div className="rounded-xl bg-accent/10 p-3 text-sm">
+            <strong>Блок тренировки · {formatDate(date)}</strong>
+            <p>Без дополнительного списания</p>
+            {!isEdit && (
+              <button
+                className="mt-2 text-xs underline"
+                onClick={() => {
+                  setParentWorkoutId(undefined);
+                  setCountsAsTraining(false);
+                  setFormError('');
+                }}
+              >
+                Сделать отдельной записью без зачёта
+              </button>
+            )}
           </div>
-          <span
-            className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full px-1 transition-colors ${
-              countsAsTraining ? 'bg-accent' : 'bg-white/15'
-            }`}
+        ) : (
+          <button
+            onClick={() => setCountsAsTraining((v) => !v)}
+            className="flex items-center justify-between rounded-xl bg-surface px-4 py-3 text-left"
           >
+            <div className="min-w-0">
+              <span className="block text-[14px] font-semibold text-chalk">
+                {active ? 'Засчитать посещение и списать занятие' : 'Засчитать как посещение'}
+              </span>
+              <span className="text-[12px] text-muted">
+                {active
+                  ? 'Учитывается в цели и уровне; 1 занятие для лимитного абонемента'
+                  : 'Учитывается в недельной цели и уровне'}
+              </span>
+            </div>
             <span
-              className={`h-5 w-5 rounded-full bg-board transition-transform ${
-                countsAsTraining ? 'translate-x-5' : 'translate-x-0'
+              className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full px-1 transition-colors ${
+                countsAsTraining ? 'bg-accent' : 'bg-white/15'
               }`}
-            />
-          </span>
-        </button>
+            >
+              <span
+                className={`h-5 w-5 rounded-full bg-board transition-transform ${
+                  countsAsTraining ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </span>
+          </button>
+        )}
 
         <div className="flex flex-col gap-1.5">
           <span className="text-[12px] font-semibold uppercase tracking-wide text-muted">

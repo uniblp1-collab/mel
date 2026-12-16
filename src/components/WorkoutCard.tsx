@@ -24,7 +24,7 @@ export function WorkoutCard({ workout, wodName, showDate }: Props) {
       className="flex w-full items-stretch overflow-hidden rounded-2xl bg-surface text-left active:opacity-80"
     >
       <div className="w-1.5 shrink-0" style={{ background: trackColor[workout.track] }} />
-      <div className="flex flex-1 items-center justify-between gap-3 px-4 py-3.5">
+      <div className="flex min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3.5">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <span className="truncate text-[15px] font-semibold text-chalk">{wodName}</span>
@@ -33,6 +33,8 @@ export function WorkoutCard({ workout, wodName, showDate }: Props) {
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-muted">
             {showDate && <span>{formatDate(workout.date)}{showDate === 'year' && ' ' + workout.date.slice(0,4)}</span>}
             <span className="uppercase">{workout.scaling === 'rx' ? 'Rx' : 'Scaled'}</span>
+            {workout.parentWorkoutId && <span>Блок</span>}
+            {workout.sets?.length ? <span>Подходов · {workout.sets.length}</span> : null}
             {workout.rpe != null && <span>RPE {workout.rpe}</span>}
           </div>
         </div>

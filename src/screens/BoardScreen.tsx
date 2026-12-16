@@ -61,6 +61,9 @@ export function BoardScreen() {
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))[0];
   const selectedAttendance = attendance.filter((a) => a.date === selected);
   const selectedWorkouts = workouts.filter((w) => w.date === selected);
+  const roots = selectedWorkouts.filter(
+    (w) => !w.parentWorkoutId || !selectedWorkouts.some((x) => x.id === w.parentWorkoutId),
+  );
   const name = (w: (typeof workouts)[number]) =>
     wods.find((x) => x.id === w.wodId)?.name ?? w.customName ?? 'Комплекс';
   const dateLabel = (d: string) =>
@@ -160,7 +163,33 @@ export function BoardScreen() {
           {selected === today ? 'Тренировки сегодня' : dateLabel(selected)}
         </h2>
         {selectedWorkouts.length ? (
-          selectedWorkouts.map((w) => <WorkoutCard key={w.id} workout={w} wodName={name(w)} />)
+          roots.map((root) => {
+            const blocks = [
+              root,
+              ...selectedWorkouts
+                .filter((w) => w.parentWorkoutId === root.id)
+                .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+            ];
+            return (
+              <article key={root.id} className="space-y-2 rounded-2xl bg-surface-2 p-2">
+                {blocks.length > 1 && (
+                  <div className="flex flex-wrap justify-between px-2 py-1 text-xs font-semibold text-muted">
+                    <span>Блоков · {blocks.length}</span>
+                    <span>{root.countsAsTraining === false ? 'Без зачёта' : '1 посещение'}</span>
+                  </div>
+                )}
+                {blocks.map((w) => (
+                  <WorkoutCard key={w.id} workout={w} wodName={name(w)} />
+                ))}
+                <button
+                  className="min-h-11 w-full rounded-xl text-sm font-bold text-accent"
+                  onClick={() => navigate('/log?block=' + encodeURIComponent(root.id) + '&date=' + root.date)}
+                >
+                  Добавить блок
+                </button>
+              </article>
+            );
+          })
         ) : selectedAttendance.length ? null : (
           <p className="rounded-xl bg-surface p-4 text-[13px] text-muted">Записей за этот день пока нет.</p>
         )}

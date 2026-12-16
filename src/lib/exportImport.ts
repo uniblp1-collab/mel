@@ -143,6 +143,8 @@ export async function exportCSV(): Promise<void> {
     'isPR',
     'rpe',
     'notes',
+    'sessionId',
+    'sets',
   ];
   const rows = workouts.map((w) => [
     w.date,
@@ -157,6 +159,8 @@ export async function exportCSV(): Promise<void> {
     w.isPR ? '1' : '0',
     w.rpe ?? '',
     w.notes,
+    w.parentWorkoutId ?? w.id,
+    w.sets?.map(s=>s.weightKg+' × '+s.reps).join(' / ') ?? '',
   ]);
   const csv = [headers, ...rows].map((r) => r.map(csvEscape).join(',')).join('\n');
   downloadFile(`45rep-workouts-${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv');

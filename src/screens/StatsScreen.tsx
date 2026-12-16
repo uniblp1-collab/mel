@@ -59,7 +59,7 @@ export function StatsScreen() {
       }
     }
     return {
-      total: monthWorkouts.length,
+      total: new Set(monthWorkouts.map(w=>w.parentWorkoutId??w.id)).size,
       prCount,
       rxPercent: Math.round((rxCount / monthWorkouts.length) * 100),
       topName,

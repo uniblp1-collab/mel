@@ -46,6 +46,9 @@ function DayEntry({
         <IconChevronRight size={16} className="shrink-0 text-muted" />
       </button>
       {description && <p className="mt-3 break-words text-sm text-muted">{description}</p>}
+      {w.sets?.length && (
+        <p className="mt-2 text-sm">{w.sets.map((s) => s.weightKg + ' кг × ' + s.reps).join(' · ')}</p>
+      )}
       {w.notes && <p className="mt-2 whitespace-pre-wrap break-words text-sm">{w.notes}</p>}
       {wod && (
         <>

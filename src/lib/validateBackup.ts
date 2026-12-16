@@ -26,7 +26,28 @@ export function validateBackup(p: ExportPayload, legacy = false) {
   for (const list of [p.memberships, p.attendances, p.reminders]) {
     if (!legacy || list !== undefined) rows(list);
   }
+  const byId = new Map(p.workouts.map((w) => [w.id, w]));
   for (const w of p.workouts) {
+    if (w.parentWorkoutId !== undefined && !w.deleted) {
+      const parent = byId.get(w.parentWorkoutId);
+      check(
+        parent &&
+          !parent.deleted &&
+          !parent.parentWorkoutId &&
+          parent.date === w.date &&
+          w.countsAsTraining === false &&
+          !w.membershipId,
+      );
+    }
+    if (w.sets !== undefined)
+      check(
+        w.format === 'Strength' &&
+          Array.isArray(w.sets) &&
+          w.sets.length > 0 &&
+          w.sets.every(
+            (s) => s && s.weightKg != null && positive(s.weightKg) && Number.isInteger(s.reps) && s.reps! > 0,
+          ),
+      );
     check(date(w.date) && text(w.createdAt) && text(w.notes) && format(w.format));
     check(
       ['rx', 'scaled'].includes(w.scaling) &&

@@ -4,7 +4,11 @@ import type { Workout } from '../types';
 import { groupKey, recomputeAllPRs } from './pr';
 import { notifyDataChanged } from '../store/syncStore';
 
+export class SessionChanged extends Error {}
+
 export interface WorkoutDraft {
+  parentWorkoutId?: string;
+  sets?: Workout['sets'];
   id?: string;
   date: string;
   wodId: string | null;
@@ -28,7 +32,23 @@ export async function saveWorkout(draft: WorkoutDraft): Promise<Workout> {
 
   const previous = draft.id ? await db.workouts.get(id) : undefined;
 
+  if (draft.id && (!previous || previous.deleted || previous.parentWorkoutId !== draft.parentWorkoutId)) {
+    throw new SessionChanged();
+  }
+  if (draft.parentWorkoutId) {
+    const parent = await db.workouts.get(draft.parentWorkoutId);
+    if (!parent || parent.deleted || parent.parentWorkoutId || parent.date !== draft.date)
+      throw new SessionChanged();
+  }
+  const moved = previous && previous.date !== draft.date;
+  if (moved) {
+    await db.workouts
+      .filter((w) => !w.deleted && w.parentWorkoutId === previous.id)
+      .modify({ date: draft.date, updatedAt: now });
+  }
   const candidate: Workout = {
+    parentWorkoutId: draft.parentWorkoutId,
+    sets: draft.sets,
     id,
     date: draft.date,
     wodId: draft.wodId,
@@ -44,8 +64,8 @@ export async function saveWorkout(draft: WorkoutDraft): Promise<Workout> {
     track: draft.track,
     photoId: draft.photoId,
     movements: draft.movements,
-    countsAsTraining: draft.countsAsTraining ?? true,
-    membershipId: draft.membershipId ?? null,
+    countsAsTraining: draft.parentWorkoutId ? false : (draft.countsAsTraining ?? true),
+    membershipId: draft.parentWorkoutId ? null : (draft.membershipId ?? null),
     createdAt: previous?.createdAt ?? now,
     updatedAt: now,
     deleted: false,
@@ -54,7 +74,7 @@ export async function saveWorkout(draft: WorkoutDraft): Promise<Workout> {
   await db.workouts.put(candidate);
   const keys = new Set([groupKey(candidate)]);
   if (previous) keys.add(groupKey(previous));
-  await recomputeAllPRs(keys);
+  await recomputeAllPRs(moved ? undefined : keys);
   return (await db.workouts.get(id)) ?? candidate;
 }
 
@@ -63,7 +83,23 @@ export async function deleteWorkout(id: string): Promise<void> {
   // при синхронизации с устройства, которое об удалении не знает.
   await db.transaction('rw', [db.workouts, db.photos, db.drafts], async () => {
     const w = await db.workouts.get(id);
-    if (!w) return;
+    if (!w || w.deleted) return;
+    if (!w.parentWorkoutId) {
+      // Transfer the single visit and its original membership before removing the first block.
+      const [next, ...others] = await db.workouts
+        .filter((row) => !row.deleted && row.parentWorkoutId === id)
+        .sortBy('createdAt');
+      if (next) {
+        await db.workouts.update(next.id, {
+          parentWorkoutId: undefined,
+          countsAsTraining: w.countsAsTraining ?? true,
+          membershipId: w.membershipId ?? null,
+          updatedAt: new Date().toISOString(),
+        });
+        for (const row of others)
+          await db.workouts.update(row.id, { parentWorkoutId: next.id, updatedAt: new Date().toISOString() });
+      }
+    }
     await db.workouts.put({ ...w, deleted: true, updatedAt: new Date().toISOString() });
     await recomputeAllPRs(new Set([groupKey(w)]));
     if (w.photoId) await db.photos.delete(w.photoId);

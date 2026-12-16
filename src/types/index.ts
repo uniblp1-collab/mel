@@ -45,7 +45,14 @@ export interface WorkoutMovement {
   reps?: number; // legacy — читается как amount, если amount не задан
 }
 
+export interface StrengthSet {
+  weightKg?: number;
+  reps?: number;
+}
+
 export interface Workout extends Syncable {
+  parentWorkoutId?: string;
+  sets?: StrengthSet[];
   id: string;
   date: string; // ISO date yyyy-MM-dd
   wodId: string | null;
@@ -225,6 +232,8 @@ export const ONE_RM_MOVEMENTS = [
 export type OneRmMovement = (typeof ONE_RM_MOVEMENTS)[number];
 
 export interface LogDraft {
+  parentWorkoutId?: string;
+  sets?: StrengthSet[];
   id: string;
   selectedWod: Wod | null;
   customName: string | null;

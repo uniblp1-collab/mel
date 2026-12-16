@@ -44,7 +44,8 @@ export function useBodyWeights() {
 export function useWorkoutsForWod(wodId: string) {
   return useLiveQuery(
     async () => {
-      const list = await db.workouts.where('wodId').equals(wodId).sortBy('date');
+      const list = wodId ? await db.workouts.where('wodId').equals(wodId).sortBy('date')
+        : await db.workouts.filter(w=>!w.wodId && !!w.sets?.length).toArray();
       return list.filter((w) => !w.deleted);
     },
     [wodId],

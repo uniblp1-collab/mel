@@ -238,8 +238,20 @@ test('restore all tables, reject damaged snapshots, isolate keys and retry', asy
   await expect(page.getByText('97 до 45REP · 2 в 45REP')).toBeVisible();
   await go(page, '');
   await expect(page.getByText('1 / 4')).toBeVisible();
+  await click(page, 'Добавить блок');
+  await click(page, '+ Свой комплекс');
+  await page.locator('[data-workout-name]').fill('Vault strength');
+  await page.getByLabel('Формат').selectOption('Strength');
+  await click(page,'Добавить подход');
+  for(const n of [1,2]){
+    await page.getByLabel('Вес подхода '+n).fill(String(80+n));
+    await page.getByLabel('Повторы подхода '+n).fill('5');
+  }
+  await click(page,'Сохранить');
+  await expect(page).toHaveURL(/pr-celebration/);
   await go(page, 'settings');
   const expected = await snapshot(page);
+  expect(expected.workouts).toHaveLength(2);
   api.fail = true;
   await click(page, 'Создать облачное хранилище');
   await expect(page.getByText('Ошибка резервирования')).toBeVisible();
