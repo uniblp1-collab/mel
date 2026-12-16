@@ -27,11 +27,19 @@ export function BenchmarksScreen() {
   const category = params.get('category') ?? '';
   const filter = params.get('filter') ?? '';
   const query = params.get('q') ?? '';
-  const years = new Set([Number(today.slice(0, 4)), Number(today.slice(0, 4)) - 1]);
-  for (const w of workouts) if (w.wodId) years.add(Number(w.date.slice(0, 4)));
-  const year = years.has(Number(params.get('year'))) ? Number(params.get('year')) : Number(today.slice(0, 4));
+  const current = Number(today.slice(0, 4));
+  const historyYears = workouts.map((w) => Number(w.date.slice(0, 4))).filter((y) => y >= 1000 && y <= 9999);
+  const first = historyYears.reduce((a, b) => Math.min(a, b), current - 1);
+  const last = historyYears.reduce((a, b) => Math.max(a, b), current);
+  const years = Array.from({ length: last - first + 2 }, (_, i) => last - i);
+  const year = years.includes(Number(params.get('year'))) ? Number(params.get('year')) : current;
+  const requested = Number(params.get('base'));
+  const base =
+    years.includes(requested) && requested !== year ? requested : year === first - 1 ? year + 1 : year - 1;
   function update(key: string, value: string) {
     const next = new URLSearchParams(params);
+    if (key === 'base' && Number(value) === year) next.set('year', String(base));
+    if (key === 'year' && Number(value) === base) next.set('base', String(year));
     if (value) next.set(key, value);
     else next.delete(key);
     setParams(next, { replace: true });
@@ -81,24 +89,33 @@ export function BenchmarksScreen() {
         <IconChevronLeft size={16} />
         Назад
       </button>
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl">Бенчмарки</h1>
-        <select
-          aria-label="Год сравнения"
-          className={field}
-          value={year}
-          onChange={(e) => update('year', e.target.value)}
-        >
-          {[...years]
-            .sort((a, b) => b - a)
-            .map((y) => (
-              <option key={y}>{y}</option>
-            ))}
-        </select>
+      <h1 className="text-2xl">Бенчмарки</h1>
+      <p className="mt-1 text-sm text-muted">Лучшие результаты по годам</p>
+      <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-end gap-3">
+        {['base', 'year'].map((key, i) => (
+          <label
+            key={key}
+            className={
+              'flex min-w-0 flex-col gap-1 text-xs text-muted ' +
+              (i ? 'col-start-3 row-start-1' : 'col-start-1 row-start-1')
+            }
+          >
+            {i ? 'Год сравнения' : 'Базовый год'}
+            <select
+              className={field + ' text-chalk'}
+              value={i ? year : base}
+              onChange={(e) => update(key, e.target.value)}
+            >
+              {years.map((y) => (
+                <option key={y}>{y}</option>
+              ))}
+            </select>
+          </label>
+        ))}
+        <span aria-hidden className="col-start-2 row-start-1 py-3 text-muted">
+          →
+        </span>
       </div>
-      <p className="mt-1 text-sm text-muted">
-        Лучшие результаты за {year - 1} и {year} годы
-      </p>
       <input
         type="search"
         aria-label="Найти комплекс"
@@ -163,7 +180,7 @@ export function BenchmarksScreen() {
               {groups.map((list) => {
                 const key = variant(list[0]);
                 const bests = annualBests(list);
-                const a = bests.get(year - 1),
+                const a = bests.get(base),
                   b = bests.get(year);
                 return (
                   <button
@@ -181,7 +198,7 @@ export function BenchmarksScreen() {
                           key={i}
                           className="flex flex-wrap items-baseline justify-between gap-1 rounded-lg bg-board px-2 py-1"
                         >
-                          <span className="text-xs text-muted">{year - 1 + i}</span>
+                          <span className="text-xs text-muted">{i ? year : base}</span>
                           <strong className="tabular text-lg">{w ? scoreText(w) : '—'}</strong>
                         </span>
                       ))}
