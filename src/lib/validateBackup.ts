@@ -1,3 +1,4 @@
+import { validPlan } from './sequence';
 import { validRack } from './plates';
 import type { ExportPayload } from './exportImport';
 import { WOD_FORMATS } from '../types';
@@ -40,6 +41,7 @@ export function validateBackup(p: ExportPayload, legacy = false) {
           !w.membershipId,
       );
     }
+    if (w.durationOnly !== undefined) check(typeof w.durationOnly === 'boolean');
     if (w.sessionName !== undefined) check(text(w.sessionName));
     if (w.blockOrder !== undefined) check(Number.isSafeInteger(w.blockOrder) && w.blockOrder >= 0);
     if (w.plannedSets !== undefined)
@@ -93,6 +95,7 @@ export function validateBackup(p: ExportPayload, legacy = false) {
     check(
       s && s.id === 'main' && ['kg', 'lb'].includes(s.units) && ['dark', 'light', 'system'].includes(s.theme),
     );
+    if (s.sequences !== undefined) check(Array.isArray(s.sequences) && s.sequences.every(validPlan));
     if (s.plateRack !== undefined) check(validRack(s.plateRack));
     if (s.strengthGoals !== undefined)
       check(

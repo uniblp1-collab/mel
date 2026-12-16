@@ -31,7 +31,7 @@ export function RecordsScreen() {
   const prList = useMemo(() => {
     const groups = new Map<string, Workout[]>();
     for (const w of workouts ?? []) {
-      if (scoreText(w) === '—') continue;
+      if (w.durationOnly || scoreText(w) === '—') continue;
       const key = groupKey(w);
       const arr = groups.get(key) ?? [];
       arr.push(w);

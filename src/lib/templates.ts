@@ -10,6 +10,8 @@ import { useSettingsStore } from '../store/settingsStore';
 import { notifyDataChanged } from '../store/syncStore';
 
 export interface BlockInput extends TemplateBlock {
+  notes?: string;
+  durationOnly?: boolean;
   key: string;
   result: Result;
   sets: StrengthSet[];
@@ -102,10 +104,14 @@ export async function changeTemplate(id: string, plan?: SessionTemplate, clearDr
   notifyDataChanged();
 }
 
-export async function recordSession(form: SessionForm, membershipId: string | null) {
-  const rootId = crypto.randomUUID();
+export async function recordSession(
+  form: SessionForm,
+  membershipId: string | null,
+  rootId: string = crypto.randomUUID(),
+) {
   const stamp = Date.now();
   const lines = await db.transaction('rw', [db.workouts, db.wods, db.memberships, db.drafts], async () => {
+    if (await db.workouts.get(rootId)) return [];
     if (!form.date || !form.blocks.length) throw new Error('Укажите дату и добавьте блок.');
     if (
       form.count &&
@@ -163,7 +169,8 @@ export async function recordSession(form: SessionForm, membershipId: string | nu
         sets,
         plannedSets: !sets && b.sets.length ? b.sets.length : undefined,
         result,
-        notes: '',
+        durationOnly: b.durationOnly,
+        notes: b.notes ?? '',
         rpe: null,
         photoId: null,
         isPR: false,

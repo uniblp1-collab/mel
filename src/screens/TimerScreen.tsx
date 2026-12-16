@@ -1,3 +1,4 @@
+import { Builder, SequenceRun } from './SequenceScreen';
 import type { wodTimer } from '../lib/wodTimer';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -33,6 +34,13 @@ function fmt(totalSec: number): string {
 }
 
 export function TimerScreen() {
+  const session = useTimer((s) => s.session);
+  const location = useLocation();
+  if (session?.sequence) return <SequenceRun session={session} run={session.sequence} />;
+  if (!session && new URLSearchParams(location.search).has('sequence')) return <Builder />;
+  return <SingleTimer />;
+}
+function SingleTimer() {
   const navigate = useNavigate();
 
   const history = useSettingsStore((s) => s.settings.timerHistory ?? EMPTY_HISTORY);
@@ -256,6 +264,14 @@ export function TimerScreen() {
         {wall ? 'Свернуть' : 'Назад'}
       </button>
       {!wall && <h1 className="mb-4 text-[22px] font-extrabold text-chalk">Таймер</h1>}
+      {!session && (
+        <button
+          className="mb-4 min-h-12 rounded-xl bg-accent/10 text-sm font-bold text-accent"
+          onClick={() => navigate('/timer?sequence=1')}
+        >
+          Конструктор последовательностей →
+        </button>
+      )}
       {conflict && (
         <p role="status" className="text-center text-sm text-muted">
           Открыт предыдущий замер. Для {launch.link.name} сначала сбросьте таймер.

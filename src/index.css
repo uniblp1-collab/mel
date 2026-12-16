@@ -100,3 +100,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .timer-digits{font-size:clamp(64px,25vw,220px);letter-spacing:-.06em;white-space:nowrap;}
 .timer-controls,.timer-save{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
 @media (orientation:landscape){.timer-digits{font-size:min(24vw,46dvh);}.timer-wall{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:max(4px,env(safe-area-inset-bottom));}.timer-exit{min-height:30px}.timer-controls button,.timer-save button{padding-top:8px;padding-bottom:8px}.timer-face{gap:2px;}}
+
+.sequence-wall .timer-controls {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.sequence-wall .timer-face {min-height:max-content}
+.sequence-wall .timer-digits {font-size:min(24vw,33dvh,200px)}
+@media (orientation:landscape) {
+  .sequence-wall .timer-face {gap:0}
+  .sequence-wall .timer-digits {font-size:min(22vw,30dvh)}
+  .sequence-wall .timer-controls button {min-height:40px}
+}

@@ -54,6 +54,7 @@ export interface StrengthSet {
 }
 
 export interface Workout extends Syncable {
+  durationOnly?: boolean;
   blockOrder?: number;
   sessionName?: string;
   plannedSets?: number;
@@ -205,6 +206,7 @@ export interface StrengthGoal {
 }
 
 export interface Settings {
+  sequences?:import('../lib/sequence').Plan[];
   plateRack?: {bar:number; pairs:number[]};
   strengthGoals?: StrengthGoal[];
   sessionTemplates?:SessionTemplate[];

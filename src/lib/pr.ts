@@ -30,7 +30,7 @@ export async function recomputeAllPRs(affected?: Set<string>): Promise<void> {
     list.sort(chronological);
     let best: Workout | null = null;
     for (const w of list) {
-      const isPR = scoreText(w) !== '—' && (!best || compare(w, best) > 0);
+      const isPR = !w.durationOnly && scoreText(w) !== '—' && (!best || compare(w, best) > 0);
       const prDeltaLabel = isPR ? deltaLabel(w, best, w.resultType) : null;
       if (w.isPR !== isPR || w.prDeltaLabel !== prDeltaLabel) {
         updates.push({ ...w, isPR, prDeltaLabel });

@@ -1,3 +1,5 @@
+import { type Plan, type Run, total, lengthOf, validPlan, position } from '../lib/sequence';
+import { todayISO } from '../lib/format';
 import type { TimerLink } from '../lib/wodTimer';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -33,7 +35,8 @@ export function applyPreset(current: Config, preset: Config): Config {
   }
 }
 
-interface Session {
+export interface Session {
+  sequence?: Run;
   link?: TimerLink;
   id: string;
   status: 'running' | 'paused' | 'done';
@@ -60,7 +63,15 @@ export function duration(c: Config) {
   }
 }
 
+export function limit(s: Session) {
+  return (s.sequence ? total(s.sequence) : duration(s.config)) * 1000;
+}
+
 interface TimerState {
+  sequenceDraft?: Plan;
+  beginSequence: (plan: Plan) => void;
+  advance: () => void;
+  revise: (patch: Partial<Pick<Run, 'results' | 'confirmed' | 'count'>>) => void;
   session: Session | null;
   presets: { name: string; config: Config }[];
   start: (config: Config, link?: TimerLink) => void;
@@ -76,6 +87,48 @@ export const useTimer = create<TimerState>()(
     (set, get) => ({
       session: null,
       presets: [],
+      beginSequence(plan) {
+        if (get().session || !validPlan(plan)) return;
+        set({
+          session: {
+            id: crypto.randomUUID(),
+            config: defaults,
+            status: 'running',
+            base: 0,
+            startedAt: Date.now(),
+            sequence: {
+              plan,
+              date: todayISO(),
+              actual: plan.stages.map(lengthOf),
+              confirmed: [],
+              results: {},
+              count: true,
+            },
+          },
+        });
+      },
+      advance() {
+        const s = get().session;
+        if (!s?.sequence || s.status !== 'running') return;
+        const ms = elapsed(s);
+        const p = position(s.sequence, ms);
+        if (!p) return get().finish();
+        const actual = s.sequence.actual.slice();
+        actual[p.index] = Math.max(1, Math.ceil(ms / 1000) - p.offset);
+        set({
+          session: {
+            ...s,
+            status: p.index === actual.length - 1 ? 'done' : 'running',
+            base: (p.offset + actual[p.index]) * 1000,
+            startedAt: Date.now(),
+            sequence: { ...s.sequence, actual },
+          },
+        });
+      },
+      revise(patch) {
+        const s = get().session;
+        if (s?.sequence) set({ session: { ...s, sequence: { ...s.sequence, ...patch } } });
+      },
       start(config, link) {
         if (get().session || duration(config) <= 0) return;
         set({
@@ -93,7 +146,7 @@ export const useTimer = create<TimerState>()(
         const s = get().session;
         if (s?.status !== 'running') return;
         const base = elapsed(s);
-        if (base >= duration(s.config) * 1000) return get().finish();
+        if (base >= limit(s)) return get().finish();
         set({ session: { ...s, status: 'paused', base } });
       },
       resume() {
@@ -103,7 +156,7 @@ export const useTimer = create<TimerState>()(
       finish() {
         const s = get().session;
         if (!s || s.status === 'done') return;
-        const base = Math.max(0, Math.min(elapsed(s), duration(s.config) * 1000));
+        const base = Math.max(0, Math.min(elapsed(s), limit(s)));
         set({ session: { ...s, status: 'done', base } });
       },
       reset: () => set({ session: null }),

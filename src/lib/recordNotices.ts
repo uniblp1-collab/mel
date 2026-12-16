@@ -18,6 +18,7 @@ export function improvements(history: Workout[], entries: Workout[], names: Map<
   function scores(rows: Workout[]) {
     const map = new Map<string, Workout>();
     for (const w of rows) {
+      if (w.durationOnly) continue;
       if (w.format === 'Strength') {
         for (const s of performed(w)) {
           const key = exerciseKey(w) + ':' + s.reps;
