@@ -71,8 +71,10 @@ test('one visit per multi-block workout, draft and deletion of first block', asy
   await expect(page.getByText(/927.5 кг суммарно/)).toBeVisible();
   await page.getByText('Порядок блоков').click();
   await page.getByLabel('Присед выше').click();
-  await expect(page.getByLabel('Присед выше')).toBeDisabled();
+  await expect(page.getByText('1. Присед',{exact:true})).toBeVisible();
+  await expect(page.getByLabel('Присед ниже')).toBeEnabled();
   await page.reload();
+  await expect(page.getByText('Блоков · 2')).toBeVisible();
   await page.getByRole('button', { name: 'Повторить целиком', exact: true }).click();
   await expect(page.locator('article').first()).toContainText('Присед');
   await page.goto('/#/stats');
