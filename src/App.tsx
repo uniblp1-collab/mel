@@ -34,7 +34,8 @@ const TITLES: Record<string, string> = {
 function ScreenLayout({ onMenu }: { onMenu: () => void }) {
   const location = useLocation();
   const navigate=useNavigate();
-  useEffect(()=>{window.scrollTo(0,0);},[location.key]);
+  const scrollKey = location.pathname === '/stats' ? location.pathname : location.key;
+  useEffect(()=>{window.scrollTo(0,0);},[scrollKey]);
   useEffect(()=>{
     if(Object.keys(TITLES).includes(location.pathname)||['/timer','/log'].includes(location.pathname)||location.pathname.startsWith('/entry/'))return;
     let start:{x:number;y:number}|null=null;

@@ -8,6 +8,10 @@ import { EmptyState } from '../components/EmptyState';
 import { IconChevronLeft } from '../components/Icons';
 import type { Workout } from '../types';
 
+function attemptDate(iso: string) {
+  return formatDate(iso) + ' ' + iso.slice(0, 4);
+}
+
 function chartValue(w: Workout): number | null {
   switch (w.resultType) {
     case 'time':
@@ -77,11 +81,11 @@ export function WodDetailScreen() {
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData}>
               <CartesianGrid stroke="rgba(255,255,255,.06)" vertical={false} />
-              <XAxis dataKey="date" tickFormatter={formatDate} stroke="#7b8196" fontSize={11} tickLine={false} axisLine={false} />
+              <XAxis dataKey="date" tickFormatter={attemptDate} stroke="#7b8196" fontSize={11} tickLine={false} axisLine={false} />
               <YAxis hide domain={['auto', 'auto']} />
               <Tooltip
                 contentStyle={{ background: '#12141a', border: '1px solid rgba(255,255,255,.1)', borderRadius: 12 }}
-                labelFormatter={(l) => formatDate(l as string)}
+                labelFormatter={(l) => attemptDate(l as string)}
                 formatter={(_v, _n, p) => [p.payload.label, 'Результат']}
               />
               <Line type="monotone" dataKey="value" stroke="#c6ff3d" strokeWidth={2.5} dot={{ r: 3, fill: '#c6ff3d' }} />
@@ -97,7 +101,7 @@ export function WodDetailScreen() {
         ) : (
           [...(attempts ?? [])]
             .reverse()
-            .map((w) => <WorkoutCard key={w.id} workout={w} wodName={wod.name} showDate />)
+            .map((w) => <WorkoutCard key={w.id} workout={w} wodName={wod.name} showDate="year" />)
         )}
       </div>
     </div>

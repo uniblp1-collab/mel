@@ -13,7 +13,7 @@ const trackColor: Record<Workout['track'], string> = {
 interface Props {
   workout: Workout;
   wodName: string;
-  showDate?: boolean;
+  showDate?: boolean | 'year';
 }
 
 export function WorkoutCard({ workout, wodName, showDate }: Props) {
@@ -30,8 +30,8 @@ export function WorkoutCard({ workout, wodName, showDate }: Props) {
             <span className="truncate text-[15px] font-semibold text-chalk">{wodName}</span>
             {workout.isPR && <IconBolt size={14} className="shrink-0 text-accent" />}
           </div>
-          <div className="mt-0.5 flex items-center gap-2 text-[12px] text-muted">
-            {showDate && <span>{formatDate(workout.date)}</span>}
+          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-muted">
+            {showDate && <span>{formatDate(workout.date)}{showDate === 'year' && ' ' + workout.date.slice(0,4)}</span>}
             <span className="uppercase">{workout.scaling === 'rx' ? 'Rx' : 'Scaled'}</span>
             {workout.rpe != null && <span>RPE {workout.rpe}</span>}
           </div>
