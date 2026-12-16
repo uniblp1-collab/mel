@@ -14,7 +14,7 @@ import {
 import { useSettingsStore } from '../store/settingsStore';
 import type { TimerRecord } from '../types';
 
-import { defaults, duration, elapsed, useTimer, type Mode } from '../store/timerStore';
+import { applyPreset, defaults, duration, elapsed, useTimer, type Mode } from '../store/timerStore';
 
 const MODES: { value: Mode; label: string }[] = [
   { value: 'fortime', label: 'For Time' },
@@ -41,6 +41,7 @@ export function TimerScreen() {
   const [config, setConfig] = useState(session?.config ?? defaults);
   const { mode, prepEnabled, amrapMin, amrapSec, emomInterval, emomRounds, tabWork, tabRest, tabRounds } =
     config;
+  const modePresets = presets.filter((p) => p.config.mode === mode);
   const totalSec = duration(config);
   const [large, setLarge] = useState(Boolean(session));
   const saved = history.some((r) => r.id === session?.id);
@@ -136,8 +137,9 @@ export function TimerScreen() {
   function savePreset() {
     const name = prompt('Название пресета')?.trim();
     if (!name) return;
-    if (presets.some((p) => p.name === name) && !confirm('Заменить пресет?')) return;
-    useTimer.setState({ presets: [{ name, config }, ...presets.filter((p) => p.name !== name)] });
+    const existing = modePresets.find((p) => p.name === name);
+    if (existing && !confirm('Заменить пресет?')) return;
+    useTimer.setState({ presets: [{ name, config }, ...presets.filter((p) => p !== existing)] });
   }
   async function saveResult() {
     if (!session || saved || saving || status !== 'done') return;
@@ -368,9 +370,12 @@ export function TimerScreen() {
             <p className="text-sm text-muted">Финиш сразу после последней работы · {fmt(totalSec)}</p>
           )}
           <div className="flex flex-wrap gap-2">
-            {presets.map((p) => (
+            {modePresets.map((p) => (
               <div key={p.name} className="flex rounded-xl bg-surface">
-                <button className="max-w-48 truncate p-3" onClick={() => setConfig(p.config)}>
+                <button
+                  className="max-w-48 truncate p-3"
+                  onClick={() => setConfig((current) => applyPreset(current, p.config))}
+                >
                   {p.name}
                 </button>
                 <button

@@ -15,6 +15,23 @@ export const defaults = {
   tabRounds: 8,
 };
 type Config = typeof defaults;
+
+// Existing presets contain fields for every mode. Only restore the active timer's controls.
+export function applyPreset(current: Config, preset: Config): Config {
+  if (preset.mode !== current.mode) return current;
+  const next = { ...current, prepEnabled: preset.prepEnabled };
+  switch (current.mode) {
+    case 'amrap':
+      return { ...next, amrapMin: preset.amrapMin, amrapSec: preset.amrapSec };
+    case 'emom':
+      return { ...next, emomInterval: preset.emomInterval, emomRounds: preset.emomRounds };
+    case 'tabata':
+      return { ...next, tabWork: preset.tabWork, tabRest: preset.tabRest, tabRounds: preset.tabRounds };
+    case 'fortime':
+      return next;
+  }
+}
+
 interface Session {
   id: string;
   status: 'running' | 'paused' | 'done';
