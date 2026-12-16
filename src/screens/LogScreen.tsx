@@ -151,7 +151,7 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
   const [customName, setCustomName] = useState<string | null>(
     draft
       ? draft.customName
-      : fromTimer
+      : fromTimer && !initialWod
         ? params.get('timerMode') === 'fortime'
           ? 'For Time'
           : params.get('timerMode') === 'tabata'
@@ -202,7 +202,7 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
   );
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [loaded, setLoaded] = useState(!isEdit || !!draft);
+  const [loaded, setLoaded] = useState((!isEdit && !initialWod) || !!draft);
   const [draftStatus, setDraftStatus] = useState('');
   const [storageError, setStorageError] = useState('');
   const changed = useRef(false);
@@ -292,15 +292,24 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
   }, [draft, isEdit, repeat]);
   useEffect(() => {
     if (draft || !initialWod || isEdit) return;
+    // Do not mount or persist a generic timer entry while resolving its WOD.
     let cancelled = false;
-    void db.wods.get(initialWod).then((w) => {
-      if (cancelled) return;
-      if (w && !w.deleted) {
-        setSelectedWod(w);
-        setFormat(w.format);
-        setPickerOpen(false);
-      } else setPickerOpen(true);
-    });
+    void db.wods
+      .get(initialWod)
+      .then((w) => {
+        if (cancelled) return;
+        if (w && !w.deleted) {
+          setSelectedWod(w);
+          setFormat(w.format);
+          setPickerOpen(false);
+        } else setPickerOpen(true);
+        setLoaded(true);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setPickerOpen(true);
+        setLoaded(true);
+      });
     return () => {
       cancelled = true;
     };

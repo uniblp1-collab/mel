@@ -29,3 +29,33 @@ test('WOD presets and a running timer survive navigation without changing associ
   await page.goto('/#/wod/girl-fran');
   await expect(page.getByText('Все попытки · 1')).toBeVisible();
 });
+
+test('discard another draft before timer transfer never mounts a generic workout', async ({ page }) => {
+  await page.route('https://**', (r) => r.abort());
+  await page.goto('/#/log?wod=girl-cindy');
+  await expect(page.getByRole('heading', { name: 'Cindy' })).toBeVisible();
+  await expect(page.getByText('Черновик сохранён')).toBeVisible();
+  await page.goto('/#/timer');
+  await expect(page.getByText('Старт', { exact: true })).toBeVisible();
+  await page.goto('/#/log?timerFormat=ForTime&timerSeconds=5&timerMode=fortime&wod=girl-fran&scaling=scaled');
+  await expect(page.getByText('Незавершённая запись')).toBeVisible();
+  await page.evaluate(() => {
+    new MutationObserver(() => {
+      if (document.querySelector('h2')?.textContent === 'For Time')
+        document.documentElement.dataset.generic = 'yes';
+    }).observe(document.body, { subtree: true, childList: true });
+  });
+  page.once('dialog', (d) => d.accept());
+  await page.getByText('Удалить черновик').click();
+  await expect(page.getByRole('heading', { name: 'Fran' })).toBeVisible();
+  expect(await page.locator('html').getAttribute('data-generic')).toBeNull();
+  await expect(page.getByText('Черновик сохранён')).toBeVisible();
+  await page.reload();
+  await page.getByText('Продолжить запись').click();
+  await expect(page.getByRole('heading', { name: 'Fran' })).toBeVisible();
+  await expect(page.getByLabel('Секунды', { exact: true })).toHaveValue('05');
+  await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  await expect(page).toHaveURL(/pr-celebration/);
+  await page.goto('/#/history');
+  await expect(page.getByRole('button', { name: /Fran.*Scaled.*0:05/i })).toBeVisible();
+});
