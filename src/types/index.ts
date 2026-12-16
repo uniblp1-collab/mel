@@ -55,6 +55,7 @@ export interface StrengthSet {
 
 export interface Workout extends Syncable {
   blockOrder?: number;
+  sessionName?: string;
   plannedSets?: number;
   parentWorkoutId?: string;
   sets?: StrengthSet[];

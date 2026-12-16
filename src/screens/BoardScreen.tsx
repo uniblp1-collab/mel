@@ -174,6 +174,7 @@ export function BoardScreen() {
             ].sort(blockOrder);
             return (
               <article key={root.id} className="space-y-2 rounded-2xl bg-surface-2 p-2">
+                {root.sessionName && <h3 className="break-words px-2 pt-1 font-bold">{root.sessionName}</h3>}
                 {blocks.length > 1 && (
                   <div className="flex flex-wrap justify-between px-2 py-1 text-xs font-semibold text-muted">
                     <span>Блоков · {blocks.length}</span>

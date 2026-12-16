@@ -50,6 +50,7 @@ export async function saveWorkout(draft: WorkoutDraft): Promise<Workout> {
   const candidate: Workout = {
     parentWorkoutId: draft.parentWorkoutId,
     blockOrder: previous?.blockOrder,
+    sessionName: previous?.sessionName,
     sets: draft.sets,
     plannedSets: draft.plannedSets,
     id,
@@ -95,6 +96,7 @@ export async function deleteWorkout(id: string): Promise<void> {
       if (next) {
         await db.workouts.update(next.id, {
           parentWorkoutId: undefined,
+          sessionName: w.sessionName,
           countsAsTraining: w.countsAsTraining ?? true,
           membershipId: w.membershipId ?? null,
           updatedAt: new Date().toISOString(),

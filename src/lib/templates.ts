@@ -65,7 +65,7 @@ export async function loadSession(
         setCount: w.sets?.length ?? w.plannedSets ?? 0,
       }),
     );
-    return { ...base, count: root.countsAsTraining !== false, blocks };
+    return { ...base, name: root.sessionName ?? '', count: root.countsAsTraining !== false, blocks };
   });
 }
 
@@ -147,6 +147,7 @@ export async function recordSession(form: SessionForm, membershipId: string | nu
       entries.push({
         id: i ? crypto.randomUUID() : rootId,
         parentWorkoutId: i ? rootId : undefined,
+        sessionName: i ? undefined : form.name.trim() || undefined,
         date: form.date,
         createdAt: at,
         updatedAt: at,

@@ -88,6 +88,17 @@ test('repeat an entire session and reuse a named template without copying result
   await page.getByRole('button', { name: 'Сохранить тренировку' }).click();
   await expect(page).toHaveURL(/#\/$/);
   await expect(page.getByText('Блоков · 3')).toBeVisible();
+  await page.goto('/#/history');
+  await page.reload();
+  const search = page.getByPlaceholder('Поиск по названию или заметке');
+  await search.fill('Моя пятница');
+  await expect(page.getByRole('button', { name: 'Повторить целиком' })).toHaveCount(3);
+  await search.fill('Несуществующий шаблон');
+  await expect(page.getByText('Ничего не найдено')).toBeVisible();
+  await page.getByText('Сбросить поиск').click();
+  await expect(search).toHaveValue('');
+  await page.goto('/#/');
+  await expect(page.getByText('Моя пятница', { exact: true })).toBeVisible();
   const saved = await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve) => {
       const req = indexedDB.open('mel-db');
