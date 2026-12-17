@@ -5,9 +5,9 @@ import { db } from '../db/db';
 import { notifyDataChanged } from '../store/syncStore';
 import { useOneRepMaxes, useWods, useWorkouts } from '../lib/hooks';
 import { useSettingsStore } from '../store/settingsStore';
-import { formatDate, formatResult, formatWeight } from '../lib/format';
+import { todayISO, formatDate, formatResult, formatWeight } from '../lib/format';
 import { groupKey } from '../lib/pr';
-import { bestOf, scoreText, variant, variantLabel } from '../lib/benchmarks';
+import { chronological, daysSince, bestOf, scoreText, variant, variantLabel } from '../lib/benchmarks';
 import { epley1RM } from '../lib/calc';
 import { ONE_RM_MOVEMENTS } from '../types';
 
@@ -28,10 +28,12 @@ export function RecordsScreen() {
 
   const wodMap = useMemo(() => new Map((wods ?? []).map((w) => [w.id, w])), [wods]);
 
+  const [staleOnly, setStaleOnly] = useState(false);
+  const today = todayISO();
   const prList = useMemo(() => {
     const groups = new Map<string, Workout[]>();
     for (const w of workouts ?? []) {
-      if (w.durationOnly || scoreText(w) === '—') continue;
+      if (w.date > today || w.durationOnly || scoreText(w) === '—') continue;
       const key = groupKey(w);
       const arr = groups.get(key) ?? [];
       arr.push(w);
@@ -39,14 +41,17 @@ export function RecordsScreen() {
     }
     const rows: { key: string; name: string; best: Workout }[] = [];
     for (const [key, list] of groups) {
-      const best = bestOf(list)!;
+      const best = bestOf(list.sort(chronological))!;
       const name = best.wodId
         ? (wodMap.get(best.wodId)?.name ?? 'Комплекс')
         : (best.customName ?? 'Комплекс');
       rows.push({ key, name, best });
     }
     return rows.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
-  }, [workouts, wodMap]);
+  }, [workouts, wodMap, today]);
+  const stale = prList
+    .filter(({ best }) => daysSince(best.date, today) >= 90)
+    .sort((a, b) => chronological(a.best, b.best));
 
   const oneRmMap = useMemo(() => {
     const map = new Map<string, OneRepMax>();
@@ -65,6 +70,21 @@ export function RecordsScreen() {
         Бенчмарки <span className="text-xs">Сравнить по годам →</span>
       </button>
       <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-muted">Личные рекорды</h2>
+      {prList.length > 0 && (
+        <button
+          className={
+            'mb-3 min-h-11 w-full rounded-xl text-sm font-bold ' +
+            (staleOnly ? 'bg-accent text-board' : 'bg-surface text-accent')
+          }
+          aria-pressed={staleOnly}
+          onClick={() => setStaleOnly(!staleOnly)}
+        >
+          Без улучшения 90+ дней · {stale.length}
+        </button>
+      )}
+      {staleOnly && !stale.length && (
+        <p className="text-sm text-muted">Нет результатов для повторной проверки.</p>
+      )}
       {prList.length === 0 ? (
         <EmptyState
           title="Рекордов пока нет"
@@ -72,7 +92,7 @@ export function RecordsScreen() {
         />
       ) : (
         <div className="flex flex-col gap-2">
-          {prList.map(({ key, name, best }) => (
+          {(staleOnly ? stale : prList).map(({ key, name, best }) => (
             <button
               key={key}
               onClick={() =>
@@ -88,6 +108,7 @@ export function RecordsScreen() {
                 <p className="truncate text-[14px] font-semibold text-chalk">{name}</p>
                 <p className="text-[11px] text-muted">
                   {formatDate(best.date)} · {variantLabel(best)}
+                  {staleOnly && ' · ' + daysSince(best.date, today) + ' дн.'}
                 </p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">

@@ -1,3 +1,4 @@
+import { prescription } from '../lib/catalog';
 import { wodTimer } from '../lib/wodTimer';
 import { useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -148,6 +149,14 @@ export function WodDetailScreen() {
       </button>
       <h1 className="break-words text-3xl font-extrabold">{wod.name}</h1>
       <p className="mt-2 break-words text-sm text-muted">{wod.description}</p>
+      {prescription(wod) && (
+        <button
+          className="min-h-12 text-sm font-bold text-accent"
+          onClick={() => navigate('/generator?wod=' + encodeURIComponent(wod.id))}
+        >
+          Масштабировать и заменить движения →
+        </button>
+      )}
       {timer && (
         <button
           className="mt-4 min-h-12 w-full rounded-xl bg-surface font-bold text-accent"

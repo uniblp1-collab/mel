@@ -5,6 +5,7 @@ import { useWods, useWorkouts } from '../lib/hooks';
 import { todayISO } from '../lib/format';
 import { comparison } from '../lib/analytics';
 import {
+  bestOf,
   annualBests,
   daysSince,
   recency,
@@ -57,7 +58,7 @@ export function BenchmarksScreen() {
   const catalog = useMemo(() => {
     const entries = new Map<string, Workout[]>();
     for (const w of workouts) {
-      if (!w.wodId) continue;
+      if (!w.wodId || w.durationOnly || w.date > today) continue;
       const group = entries.get(w.wodId) ?? [];
       group.push(w);
       entries.set(w.wodId, group);
@@ -65,14 +66,19 @@ export function BenchmarksScreen() {
     return wods.map((wod) => {
       const groups = seriesFor(entries.get(wod.id) ?? []);
       const last = groups[0]?.at(-1);
-      return { wod, groups, age: last ? daysSince(last.date, today) : null };
+      const stale = groups
+        .map((list) => bestOf(list)!)
+        .filter((record) => daysSince(record.date, today) >= 90)
+        .sort((a, b) => a.date.localeCompare(b.date));
+      return { wod, groups, stale, age: last ? daysSince(last.date, today) : null };
     });
   }, [wods, workouts, today]);
   const count = selectors.filter(({ key }) => params.get(key)).length;
   const expanded = params.has('library');
   const rows = catalog
     .filter(
-      ({ wod, age, groups }) =>
+      ({ wod, age, groups, stale }) =>
+        (filter !== 'stale' || !!stale.length) &&
         fits(wod, params) &&
         (filter !== 'no-rx' || !groups.some((g) => g[0].scaling === 'rx')) &&
         (!category || wod.category === category) &&
@@ -86,12 +92,14 @@ export function BenchmarksScreen() {
               : true),
     )
     .sort((a, b) =>
-      a.age === null && b.age !== null
-        ? 1
-        : b.age === null && a.age !== null
-          ? -1
-          : (filter === 'due' ? -1 : 1) * ((a.age ?? 0) - (b.age ?? 0)) ||
-            a.wod.name.localeCompare(b.wod.name, 'ru'),
+      filter === 'stale'
+        ? a.stale[0].date.localeCompare(b.stale[0].date)
+        : a.age === null && b.age !== null
+          ? 1
+          : b.age === null && a.age !== null
+            ? -1
+            : (filter === 'due' ? -1 : 1) * ((a.age ?? 0) - (b.age ?? 0)) ||
+              a.wod.name.localeCompare(b.wod.name, 'ru'),
     );
   return (
     <main className="mx-auto max-w-lg px-4 pb-10 pt-[calc(env(safe-area-inset-top)+12px)]">
@@ -159,11 +167,18 @@ export function BenchmarksScreen() {
         >
           <option value="">Все комплексы</option>
           <option value="done">С результатом</option>
+          <option value="stale">Рекорд · 90+ дней</option>
           <option value="due">Давно не повторял</option>
           <option value="new">Без результата</option>
           <option value="no-rx">Без Rx</option>
         </select>
       </div>
+      <button
+        className="mb-2 min-h-11 w-full rounded-xl bg-accent/10 text-sm font-bold text-accent"
+        onClick={() => navigate('/generator')}
+      >
+        Тренировка на сегодня →
+      </button>
       <section className="rounded-2xl bg-surface px-3">
         <button
           className="flex min-h-12 w-full items-center justify-between font-bold text-accent"
@@ -202,8 +217,8 @@ export function BenchmarksScreen() {
               ))}
             </div>
             <p className="text-xs leading-relaxed text-muted">
-              Поиск по описанию. Проверьте состав WOD перед стартом. Лимит учитывает только AMRAP и EMOM с
-              указанным временем.
+              Для своих WOD поиск по описанию. Проверьте состав WOD перед стартом. Лимит учитывает только
+              AMRAP и EMOM с указанным временем.
             </p>
             {rows.length > 0 && (
               <button
@@ -243,7 +258,7 @@ export function BenchmarksScreen() {
         </button>
       )}
       <div className="space-y-3">
-        {rows.map(({ wod, groups, age }) => {
+        {rows.map(({ wod, groups, age, stale }) => {
           const url = '/wod/' + encodeURIComponent(wod.id);
           return (
             <article key={wod.id} className="rounded-2xl bg-surface px-4 py-1">
@@ -256,6 +271,12 @@ export function BenchmarksScreen() {
                 </div>
                 <IconChevronRight size={18} className="text-muted" />
               </button>
+              {filter === 'stale' &&
+                stale.map((r) => (
+                  <p key={r.id} className="py-2 text-sm font-bold text-accent">
+                    {variantLabel(r)} · {scoreText(r)} · без улучшения {daysSince(r.date, today)} дн.
+                  </p>
+                ))}
               {groups.map((list) => {
                 const key = variant(list[0]);
                 const bests = annualBests(list);

@@ -229,6 +229,7 @@ export function BoardScreen() {
         >
           Шаблоны тренировок
         </button>
+        <button className="min-h-12 rounded-xl bg-accent/10 text-sm font-bold text-accent" onClick={()=>navigate('/generator')}>Тренировка на сегодня →</button>
       </section>
       {past.length > 0 && (
         <section aria-label="В этот день год назад" className="rounded-2xl bg-accent/10 p-3">

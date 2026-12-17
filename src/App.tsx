@@ -1,3 +1,4 @@
+import { GeneratorScreen } from './screens/GeneratorScreen';
 import {AthleteScreen} from './screens/AthleteScreen';
 import {RecordNotice} from './components/RecordNotice';
 import { StrengthScreen } from './screens/StrengthScreen';
@@ -62,6 +63,7 @@ function ScreenLayout({ onMenu }: { onMenu: () => void }) {
         <Route path="/session" element={<SessionScreen />} />
         <Route path="/history" element={<HistoryScreen />} />
         <Route path="/records" element={<RecordsScreen />} />
+        <Route path="/generator" element={<GeneratorScreen />} />
         <Route path="/benchmarks" element={<BenchmarksScreen />} />
         <Route path="/athlete" element={<AthleteScreen />} />
         <Route path="/strength" element={<StrengthScreen />} />

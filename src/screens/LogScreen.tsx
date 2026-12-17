@@ -1,3 +1,4 @@
+import type { Generated } from '../lib/catalog';
 import { announce, improvements } from '../lib/recordNotices';
 import { priorStrength, values } from '../lib/strength';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -135,6 +136,8 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
   const repeat = params.get('repeat');
   const pickedDate = params.get('date');
   const initialWod = params.get('wod');
+  const state = useLocation().state as { generated?: Generated } | null;
+  const plan = !draft && !isEdit && !initialWod && !repeat ? state?.generated : undefined;
   const timerFormat = params.get('timerFormat');
   const timerSeconds = Number(params.get('timerSeconds'));
   const fromTimer =
@@ -145,23 +148,29 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
   const memberships = useMemberships();
   const active = activeMemberships(memberships ?? [])[0] ?? null;
 
-  const [pickerOpen, setPickerOpen] = useState(!draft && !isEdit && !repeat && !fromTimer && !initialWod);
+  const [pickerOpen, setPickerOpen] = useState(
+    !draft && !isEdit && !repeat && !fromTimer && !initialWod && !plan,
+  );
   const [movementPickerOpen, setMovementPickerOpen] = useState(false);
   const [selectedWod, setSelectedWod] = useState<Wod | null>(draft ? draft.selectedWod : null);
   const [customName, setCustomName] = useState<string | null>(
     draft
       ? draft.customName
-      : fromTimer && !initialWod
-        ? params.get('timerMode') === 'fortime'
-          ? 'For Time'
-          : params.get('timerMode') === 'tabata'
-            ? 'Tabata'
-            : (timerFormat ?? 'Таймер')
-        : null,
+      : plan
+        ? plan.name
+        : fromTimer && !initialWod
+          ? params.get('timerMode') === 'fortime'
+            ? 'For Time'
+            : params.get('timerMode') === 'tabata'
+              ? 'Tabata'
+              : (timerFormat ?? 'Таймер')
+          : null,
   );
-  const [movements, setMovements] = useState<WorkoutMovement[]>(draft ? draft.movements : []);
+  const [movements, setMovements] = useState<WorkoutMovement[]>(
+    draft ? draft.movements : (plan?.movements ?? []),
+  );
   const [format, setFormat] = useState<WodFormat>(
-    draft ? draft.format : fromTimer ? (timerFormat as WodFormat) : 'ForTime',
+    draft ? draft.format : plan ? plan.format : fromTimer ? (timerFormat as WodFormat) : 'ForTime',
   );
   const [date, setDate] = useState(
     draft ? draft.date : pickedDate && /^\d{4}-\d{2}-\d{2}$/.test(pickedDate) ? pickedDate : todayISO(),
@@ -178,19 +187,27 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
         : {},
   );
   const [scaling, setScaling] = useState<Scaling>(
-    draft ? draft.scaling : fromTimer && params.get('scaling') === 'scaled' ? 'scaled' : 'rx',
+    draft
+      ? draft.scaling
+      : plan
+        ? 'scaled'
+        : fromTimer && params.get('scaling') === 'scaled'
+          ? 'scaled'
+          : 'rx',
   );
   const [rpe, setRpe] = useState<number | null>(draft ? draft.rpe : null);
   const [notes, setNotes] = useState(
     draft
       ? draft.notes
-      : fromTimer
-        ? 'Время таймера: ' +
-          Math.floor(timerSeconds / 60) +
-          ':' +
-          String(timerSeconds % 60).padStart(2, '0') +
-          (params.get('plan') ? ' · План ' + params.get('plan') : '')
-        : '',
+      : plan
+        ? plan.notes
+        : fromTimer
+          ? 'Время таймера: ' +
+            Math.floor(timerSeconds / 60) +
+            ':' +
+            String(timerSeconds % 60).padStart(2, '0') +
+            (params.get('plan') ? ' · План ' + params.get('plan') : '')
+          : '',
   );
   const [track, setTrack] = useState<TrackTag>(draft ? draft.track : 'metcon');
   const [photoFile, setPhotoFile] = useState<File | null>(draft ? draft.photoFile : null);
@@ -676,7 +693,10 @@ function LogForm({ draft, draftId }: { draft: LogDraft | null; draftId: string }
               Состав комплекса
             </span>
             {movements.map((m, i) => (
-              <div key={m.movementId} className="flex items-center gap-2 rounded-xl bg-surface px-3 py-2.5">
+              <div
+                key={m.movementId + '-' + i}
+                className="flex items-center gap-2 rounded-xl bg-surface px-3 py-2.5"
+              >
                 <div className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-[14px] font-semibold text-chalk">{m.nameRu}</span>
                   <div className="mt-1.5 flex items-center gap-2">
