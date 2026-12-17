@@ -13,8 +13,18 @@ import {
   variant,
   variantLabel,
 } from '../lib/benchmarks';
-import type { Workout } from '../types';
+import { fits, gear, moves } from '../lib/library';
+import { WOD_FORMATS, type Workout } from '../types';
 
+const options = (values: string[]) => values.map((value) => ({ value, label: value }));
+const selectors = [
+  { key: 'format', name: 'Формат', items: WOD_FORMATS },
+  { key: 'minutes', name: 'Лимит, мин', items: options(['10', '15', '20', '25', '30', '45', '60']) },
+  { key: 'gear', name: 'Инвентарь', items: options(Object.keys(gear)) },
+  { key: 'without', name: 'Убрать инвентарь', items: options(Object.keys(gear)) },
+  { key: 'move', name: 'Движение', items: options(Object.keys(moves)) },
+  { key: 'exclude', name: 'Исключить', items: options(Object.keys(moves)) },
+];
 const categories = { girls: 'Girls', hero: 'Hero', open: 'Open', custom: 'Свои' };
 const field = 'rounded-xl bg-surface min-h-11 px-2 min-w-0 text-sm font-semibold';
 
@@ -58,9 +68,12 @@ export function BenchmarksScreen() {
       return { wod, groups, age: last ? daysSince(last.date, today) : null };
     });
   }, [wods, workouts, today]);
+  const count = selectors.filter(({ key }) => params.get(key)).length;
+  const expanded = params.has('library');
   const rows = catalog
     .filter(
       ({ wod, age, groups }) =>
+        fits(wod, params) &&
         (filter !== 'no-rx' || !groups.some((g) => g[0].scaling === 'rx')) &&
         (!category || wod.category === category) &&
         wod.name.toLowerCase().includes(query.trim().toLowerCase()) &&
@@ -151,6 +164,72 @@ export function BenchmarksScreen() {
           <option value="no-rx">Без Rx</option>
         </select>
       </div>
+      <section className="rounded-2xl bg-surface px-3">
+        <button
+          className="flex min-h-12 w-full items-center justify-between font-bold text-accent"
+          aria-expanded={expanded}
+          onClick={() => update('library', expanded ? '' : '1')}
+        >
+          Подобрать WOD {count ? '· ' + count : ''}
+          <span aria-hidden>{expanded ? '−' : '+'}</span>
+        </button>
+        {expanded && (
+          <div className="space-y-3 pb-3">
+            <div className="grid grid-cols-2 gap-2">
+              {selectors.map(({ key, name, items }) => (
+                <label
+                  key={key}
+                  className={
+                    'min-w-0 text-xs text-muted ' +
+                    (key === 'format' || key === 'minutes' ? '' : 'col-span-2')
+                  }
+                >
+                  {name}
+                  <select
+                    aria-label={name}
+                    className="mt-1 min-h-11 w-full rounded-xl bg-board px-1 text-sm font-semibold text-chalk"
+                    value={params.get(key) ?? ''}
+                    onChange={(e) => update(key, e.target.value)}
+                  >
+                    <option value="">Не важно</option>
+                    {items.map((i) => (
+                      <option key={i.value} value={i.value}>
+                        {i.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+            <p className="text-xs leading-relaxed text-muted">
+              Поиск по описанию. Проверьте состав WOD перед стартом. Лимит учитывает только AMRAP и EMOM с
+              указанным временем.
+            </p>
+            {rows.length > 0 && (
+              <button
+                className="min-h-12 w-full rounded-xl bg-accent font-bold text-board"
+                onClick={() =>
+                  navigate('/wod/' + encodeURIComponent(rows[Math.floor(Math.random() * rows.length)].wod.id))
+                }
+              >
+                Случайный WOD из {rows.length}
+              </button>
+            )}
+            {count > 0 && (
+              <button
+                className="min-h-11 w-full text-sm font-bold text-accent"
+                onClick={() => {
+                  const next = new URLSearchParams(params);
+                  selectors.forEach(({ key }) => next.delete(key));
+                  setParams(next, { replace: true });
+                }}
+              >
+                Очистить подбор
+              </button>
+            )}
+          </div>
+        )}
+      </section>
       <p className="mb-2 mt-4 text-xs font-semibold text-muted">
         Найдено · {rows.length}
         {filter === 'due' ? ' · от 90 дней без результата' : ''}
