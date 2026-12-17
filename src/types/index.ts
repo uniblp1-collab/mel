@@ -169,6 +169,7 @@ export interface BodyWeight extends Syncable {
 export interface AuthToken {
   restorePending?: boolean;
   backupDigest?: string;
+  backupVersion?: number;
   id: string; // всегда 'token'
   accessToken: string;
   expiresAt: string; // ISO datetime
@@ -176,6 +177,7 @@ export interface AuthToken {
 
 /** Служебные метаданные синхронизации. */
 export interface SyncMeta {
+  welcome?: boolean;
   id: string; // всегда 'main'
   lastSyncedAt: string | null;
   deviceId: string;

@@ -20,6 +20,7 @@ async function call<T>(key: string, path: string, init: RequestInit = {}): Promi
     redirect: 'error',
     headers: { Authorization: 'Bearer ' + key, ...init.headers },
   });
+  if (res.status === 409) throw new VersionConflict();
   if (res.status === 429)
     throw new Error('Слишком много запросов. Повторите через минуту. Данные на устройстве сохранены.');
   if (!res.ok)
@@ -53,8 +54,13 @@ async function call<T>(key: string, path: string, init: RequestInit = {}): Promi
 export const listBackups = (key: string) => call<{ backups: BackupVersion[] }>(key, '/backups');
 export const readBackup = (key: string, version: number) =>
   call<BackupRecord>(key, '/backup?version=' + version);
-export const writeBackup = (key: string, payload: unknown) =>
-  call<BackupVersion>(key, '/backup', {
+export class VersionConflict extends Error {
+  constructor() {
+    super('В облаке другая версия. Сравните копии и выберите, какую оставить. Автозапись приостановлена.');
+  }
+}
+export const writeBackup = (key: string, payload: unknown, base: number) =>
+  call<BackupVersion>(key, '/backup?base=' + base, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),

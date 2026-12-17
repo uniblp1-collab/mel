@@ -282,17 +282,18 @@ test('restore all tables, reject damaged snapshots, isolate keys and retry', asy
     await expect(fresh.getByText(/по этому ключу не найдены/)).toBeVisible();
     await input.fill(key);
     await click(fresh, 'Подключить существующие копии');
-    await expect(fresh.getByText('Восстановить', { exact: true })).toBeVisible();
+    await expect(fresh.getByText('Сравнить с телефоном', { exact: true })).toBeVisible();
     await fresh.reload();
     await click(fresh, 'Создать копию сейчас');
     await expect(fresh.getByText(/Сначала восстановите/)).toBeVisible();
     const before = await snapshot(fresh);
     api.corrupt = true;
     fresh.on('dialog', (d) => d.accept());
-    await click(fresh, 'Восстановить');
+    await click(fresh, 'Сравнить с телефоном');
     await expect(fresh.getByText(/Некорректная копия/).first()).toBeVisible();
     expect(await snapshot(fresh)).toEqual(before);
     api.corrupt = false;
+    await click(fresh, 'Сравнить с телефоном');
     await click(fresh, 'Восстановить');
     await expect(fresh.getByText('Данные восстановлены')).toBeVisible();
     await fresh.reload();
@@ -543,7 +544,7 @@ test('local Worker enforces vault scope, size and version retention', async () =
   expect((await api.request('backup', key, 'X'.repeat(750001))).status).toBe(413);
   for (let n = 1; n <= 31; n++) {
     const payload = { ...sample, n };
-    const result = await api.request('backup', key, JSON.stringify(payload));
+    const result = await api.request('backup?base=' + (n - 1), key, JSON.stringify(payload));
     expect((await result.json()).version).toBe(n);
   }
   const versions = (await (await api.request('backups', key)).json()).backups;
@@ -604,4 +605,16 @@ test('unconfirmed write cannot display success', async ({ page }) => {
   await click(page, 'Создать облачное хранилище');
   await expect(page.getByText(/Сервис не подтвердил операцию/)).toBeVisible();
   await expect(page.getByText('Копия сохранена')).toHaveCount(0);
+});
+
+test('two writers cannot both advance the same backup version', async () => {
+  const api = vault(),
+    key = randomBytes(32).toString('hex');
+  const put = (base: number, marker: string) =>
+    api.request('backup?base=' + base, key, JSON.stringify({ ...sample, marker }));
+  expect((await put(0, 'start')).status).toBe(201);
+  const pair = await Promise.all([put(1, 'first'), put(1, 'second')]);
+  expect(pair.map((r) => r.status).sort()).toEqual([201, 409]);
+  expect((await api.request('backup', key, JSON.stringify(sample))).status).toBe(409);
+  expect((await (await api.request('backups', key)).json()).backups).toHaveLength(2);
 });

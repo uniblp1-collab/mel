@@ -1,8 +1,14 @@
+import { BackupComparison } from './BackupComparison';
+import { useNavigate } from 'react-router-dom';
 import { BackupPreview } from './BackupPreview';
 import { useState } from 'react';
 import { useSyncStore } from '../store/syncStore';
 import { IconCloudCheck, IconSyncSpin } from './Icons';
-export function SyncSection() {
+export function SyncSection({
+  wizard = false,
+  onRestored,
+}: { wizard?: boolean; onRestored?: () => void } = {}) {
+  const navigate = useNavigate();
   const {
     status,
     key,
@@ -14,7 +20,8 @@ export function SyncSection() {
     disconnect,
     syncNow,
     refresh,
-    restore,
+    conflict,
+    pendingRestore,
   } = useSyncStore();
   const [input, setInput] = useState('');
   const [showKey, setShowKey] = useState(false);
@@ -64,7 +71,22 @@ export function SyncSection() {
           Журнал и настройки сохраняются в Cloudflare. До 30 последних версий. Фото остаются на устройстве.
           Ключ восстановления даёт полный доступ к копиям — сохраните его в надёжном месте.
         </p>
-        <BackupPreview disabled={busy} />
+        {!wizard && (
+          <button className={secondary} onClick={() => navigate('/restore')}>
+            Мастер переноса журнала
+          </button>
+        )}
+        {pendingRestore && !errorText && (
+          <p className="text-sm font-bold text-accent">
+            Сначала восстановите выбранную облачную копию. Автозапись приостановлена.
+          </p>
+        )}
+        {conflict && !errorText && (
+          <p className="text-sm font-bold text-accent">
+            В облаке другая версия. Сравните копии перед сохранением.
+          </p>
+        )}
+        {!wizard && <BackupPreview disabled={busy} />}
         {errorText && <p className="text-[13px] text-danger">{errorText}</p>}
         {notice && (
           <p role="status" className="text-[13px] text-muted">
@@ -73,9 +95,11 @@ export function SyncSection() {
         )}
         {!key ? (
           <>
-            <button disabled={busy} className={primary} onClick={() => void run(beginConnect)}>
-              Создать облачное хранилище
-            </button>
+            {!wizard && (
+              <button disabled={busy} className={primary} onClick={() => void run(beginConnect)}>
+                Создать облачное хранилище
+              </button>
+            )}
             <label className="text-[12px] font-bold text-muted">
               Уже есть ключ восстановления
               <input
@@ -107,9 +131,11 @@ export function SyncSection() {
                 ? 'Последняя копия: ' + new Date(lastSyncedAt).toLocaleString('ru-RU')
                 : 'Копий пока нет'}
             </p>
-            <button disabled={busy} className={primary} onClick={() => void run(() => syncNow())}>
-              Создать копию сейчас
-            </button>
+            {!wizard && !conflict && (
+              <button disabled={busy} className={primary} onClick={() => void run(() => syncNow())}>
+                Создать копию сейчас
+              </button>
+            )}
             <button className={secondary} onClick={() => setShowKey(!showKey)}>
               {showKey ? 'Скрыть ключ' : 'Показать ключ восстановления'}
             </button>
@@ -142,24 +168,16 @@ export function SyncSection() {
                     № {v.version}
                     <p className="text-[11px] text-muted">{new Date(v.created_at).toLocaleString('ru-RU')}</p>
                   </div>
-                  <button
-                    disabled={busy}
-                    className="rounded-lg bg-board px-3 py-2 text-[12px] font-bold text-chalk"
-                    onClick={() => {
-                      if (
-                        confirm(
-                          'Заменить текущие данные выбранной копией? Перед восстановлением будет скачан локальный JSON. Фото не восстанавливаются.',
-                        )
-                      )
-                        void run(async () => {
-                          await restore(v.version);
-                          setNotice('Данные восстановлены');
-                        });
-                    }}
-                  >
-                    Восстановить
-                  </button>
                 </div>
+                <BackupComparison
+                  version={v.version}
+                  latest={v.version === versions[0].version}
+                  disabled={busy}
+                  done={() => {
+                    setNotice('Данные восстановлены');
+                    onRestored?.();
+                  }}
+                />
                 <BackupPreview version={v.version} disabled={busy} />
               </div>
             ))}

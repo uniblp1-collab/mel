@@ -1,3 +1,4 @@
+import {Welcome} from './RestoreScreen';
 import {blockOrder} from '../lib/blockOrder';
 import {SessionOrder} from '../components/SessionOrder';
 import { useEffect, useState } from 'react';
@@ -72,6 +73,7 @@ export function BoardScreen() {
     new Date(d + 'T12:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
   return (
     <main className="flex flex-col gap-4 px-5 pb-8">
+      <Welcome/>
       <div>
         <p className="text-[11px] font-semibold uppercase tracking-widest text-muted">
           {new Date(today + 'T12:00:00').toLocaleDateString('ru-RU', {

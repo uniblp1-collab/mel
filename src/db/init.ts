@@ -28,7 +28,12 @@ export async function initDatabase(): Promise<void> {
 
   const meta = await db.syncMeta.get('main');
   if (!meta) {
-    const newMeta: SyncMeta = { id: 'main', lastSyncedAt: null, deviceId: uuid() };
+    const newMeta: SyncMeta = {
+      id: 'main',
+      welcome: !settings && !wodCount && !(await db.workouts.count()),
+      lastSyncedAt: null,
+      deviceId: uuid(),
+    };
     await db.syncMeta.add(newMeta);
   }
 

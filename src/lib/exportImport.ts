@@ -1,3 +1,4 @@
+import Dexie from 'dexie';
 import { validateBackup } from './validateBackup';
 import { db } from '../db/db';
 import type {
@@ -34,6 +35,11 @@ export interface ExportPayload {
   levelConfig?: LevelConfig;
 }
 
+export async function digest(payload: ExportPayload) {
+  const input = JSON.stringify({ ...payload, updatedAt: '', exportedAt: '' });
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
+  return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('');
+}
 export async function buildExportPayload(): Promise<ExportPayload> {
   return db.transaction(
     'r',
@@ -160,7 +166,7 @@ export async function exportCSV(): Promise<void> {
     w.rpe ?? '',
     w.notes,
     w.parentWorkoutId ?? w.id,
-    w.sets?.map(s=>s.weightKg+' × '+s.reps).join(' / ') ?? '',
+    w.sets?.map((s) => s.weightKg + ' × ' + s.reps).join(' / ') ?? '',
   ]);
   const csv = [headers, ...rows].map((r) => r.map(csvEscape).join(',')).join('\n');
   downloadFile(`45rep-workouts-${new Date().toISOString().slice(0, 10)}.csv`, csv, 'text/csv');
@@ -176,7 +182,10 @@ function withSyncFields<T extends object>(item: T, now: string): T {
   };
 }
 
-export async function importJSON(file: File): Promise<void> {
+export async function importJSON(
+  file: File,
+  guard?: { local: ExportPayload; key: string; version: number },
+): Promise<void> {
   const text = await file.text();
   const data = JSON.parse(text) as ExportPayload;
   const legacy = data?.schema == null && data?.version === 1;
@@ -199,8 +208,22 @@ export async function importJSON(file: File): Promise<void> {
       db.attendances,
       db.reminders,
       db.levelConfig,
+      db.auth,
+      db.syncMeta,
     ],
     async () => {
+      if (guard) {
+        const stable = (p: ExportPayload) => JSON.stringify({ ...p, updatedAt: '', exportedAt: '' });
+        const token = await db.auth.get('cloudflare-backup-key');
+        if (token?.accessToken !== guard.key || stable(await readSnapshot()) !== stable(guard.local))
+          throw new Error('Локальные данные изменились. Повторите сравнение.');
+        await db.auth.update(token.id, {
+          restorePending: false,
+          backupVersion: guard.version,
+          backupDigest: '',
+        });
+      }
+      await db.syncMeta.update('main', { welcome: false });
       await Promise.all([
         db.workouts.clear(),
         db.wods.clear(),
@@ -230,6 +253,11 @@ export async function importJSON(file: File): Promise<void> {
       if (data.settings) await db.settings.put(data.settings);
       if (data.levelConfig) await db.levelConfig.put(data.levelConfig);
       await recomputeAllPRs();
+      if (guard) {
+        const snapshot = await readSnapshot();
+        const backupDigest = await Dexie.waitFor(digest(snapshot));
+        await db.auth.update('cloudflare-backup-key', { backupDigest });
+      }
     },
   );
 }
