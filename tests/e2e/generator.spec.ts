@@ -85,3 +85,42 @@ test('recent weaker attempt does not reset record age', async ({ page }) => {
   await page.getByText('Без улучшения 90+ дней · 1').click();
   await expect(page.getByText('2:00', { exact: true })).toBeVisible();
 });
+
+for (const quick of [false, true]) {
+  test(
+    'GEN-01 required station follows ' + (quick ? 'quick' : 'manual') + ' replacement',
+    async ({ page }) => {
+      const start = quick ? 'push-up' : 'kettlebell-swing';
+      await page.goto('./#/generator?move=' + start);
+      const focus = page.getByLabel('Включить движение');
+      const station = (n: number) => page.getByLabel('Движение ' + n, { exact: true });
+      await page.getByLabel('Исключить движение').selectOption('burpee');
+      if (!quick) await page.getByLabel('Режим генератора').selectOption('EMOM');
+      await page.getByText('Собрать тренировку', { exact: true }).click();
+      await expect(station(1)).toHaveValue(start);
+      const manual = await station(1).evaluate(
+        (s) =>
+          Array.from((s as HTMLSelectElement).options).find((o) =>
+            ['air-squat', 'sit-up', 'push-up'].includes(o.value),
+          )!.value,
+      );
+      if (quick) await page.getByText('Замена → Отжимание с колен', { exact: true }).click();
+      else {
+        await page.getByText('50%', { exact: true }).click();
+        await station(1).selectOption(manual);
+      }
+      const replacement = quick ? 'knee-push' : manual;
+      await expect(focus).toHaveValue(replacement);
+      const other = await station(2).evaluate(
+        (s) => Array.from((s as HTMLSelectElement).options).find((o) => !o.selected)!.value,
+      );
+      await station(2).selectOption(other);
+      await expect(focus).toHaveValue(replacement);
+      await expect(station(2).locator('option[value="burpee"]')).toHaveCount(0);
+      const expected = await station(1).locator('option:checked').innerText();
+      await page.getByText('Перенести в журнал').click();
+      await expect(page.locator('textarea')).toHaveValue(new RegExp(expected + ' ×'));
+      await expect(page.locator('[data-workout-name]')).toHaveValue(new RegExp(expected));
+    },
+  );
+}

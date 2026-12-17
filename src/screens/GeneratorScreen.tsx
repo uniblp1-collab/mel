@@ -65,6 +65,7 @@ function Builder({ wod, first }: { wod?: Wod; first: string | null }) {
     setLines(chosen.map((m) => ({ id: m.id, amount: m.amount })));
   }
   function change(i: number, id: string) {
+    if (lines[i].id === focus) setFocus(id);
     const m = exercise(id);
     setLines(
       lines.map((l, j) =>
