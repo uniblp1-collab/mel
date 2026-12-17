@@ -49,10 +49,15 @@
 ## 2.4 завершена
 [f17fdec](https://github.com/uniblp1-collab/mel/commit/f17fdec) · [Actions](https://github.com/uniblp1-collab/mel/actions/runs/49784232490). Калькулятор, цели, рекорды, исправление EMOM. На Pages проверены 5 сценариев. iPhone 23–25 открыт.
 
-## Текущая публикация · начало 2.5
+## Публикация · начало 2.5
 [68efb61](https://github.com/uniblp1-collab/mel/commit/68efb61) · [Actions](https://github.com/uniblp1-collab/mel/actions/runs/49785172723) · [Бенчмарки](https://uniblp1-collab.github.io/mel/#/benchmarks)
 
 Из WOD можно открыть таймер и перенести результат в журнал с привязкой к комплексу. 51/51 локально, CI успешен, 8/8 на сайте. Проверить iPhone по [пунктам 23–26](qa/IPHONE.md). Далее — конструктор интервалов и пауз с подтверждением результатов. Схема Dexie и путь PWA прежние.
 
 ## 2.5 · Последовательности
 [9f0c210](https://github.com/uniblp1-collab/mel/commit/9f0c210) · [Actions](https://github.com/uniblp1-collab/mel/actions/runs/49789126411). Конструктор, автоматическая смена этапов, общие итоги с подтверждением блоков. 54/54 локально, три сценария на Pages. Пункты 27–28 на реальном iPhone открыты.
+
+## Текущая публикация · начало 2.6, проверено 17.12.2026
+[9c26cc0](https://github.com/uniblp1-collab/mel/commit/9c26cc0) · [Actions](https://github.com/uniblp1-collab/mel/actions/runs/49790082350) · [Профиль атлета](https://uniblp1-collab.github.io/mel/#/athlete)
+
+Конструктор 2.5 и годовой обзор профиля 2.6 опубликованы. WOD-01 закрыт после повторной проверки переноса из таймера. Локально 56/56, на сайте 6/6. На физическом iPhone открыты [пункты 27–30](qa/IPHONE.md). Дальнейший план 2.6 приведён в [дорожной карте](ROADMAP.md).
