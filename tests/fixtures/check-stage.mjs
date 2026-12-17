@@ -44,16 +44,15 @@ async function call(token, marker, path = '/backup') {
 }
 assert.equal((await fetch(base + '/health')).status, 403);
 assert.equal((await call(a, 'initial')).status, 201);
-const pair = await Promise.all(['one', 'two'].map((marker) => call(a, marker)));
-assert.deepEqual(pair.map((p) => p.data.version).sort(), [2, 3]);
-for (const [i, p] of pair.entries())
-  assert.equal(
-    (await call(a, undefined, '/backup?version=' + p.data.version)).data.payload.marker,
-    ['one', 'two'][i],
-  );
-const duplicate = await Promise.all([call(a, 'same'), call(a, 'same')]);
+const pair = await Promise.all(['one', 'two'].map((marker) => call(a, marker, '/backup?base=1')));
+assert.deepEqual(pair.map((p) => p.status).sort(), [201, 409]);
+assert.equal(
+  (await call(a, undefined, '/backup?version=2')).data.payload.marker,
+  ['one', 'two'][pair.findIndex((p) => p.status === 201)],
+);
+const duplicate = await Promise.all([call(a, 'same', '/backup?base=2'), call(a, 'same', '/backup?base=2')]);
 assert.deepEqual(duplicate.map((p) => p.status).sort(), [200, 201]);
-assert.equal((await call(a, undefined, '/backups')).data.backups.length, 4);
+assert.equal((await call(a, undefined, '/backups')).data.backups.length, 3);
 console.log('PASS isolated endpoint, parallel versions and duplicate suppression');
 const statuses = [];
 for (let n = 0; n < 4; n++) {

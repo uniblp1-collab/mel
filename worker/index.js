@@ -118,6 +118,11 @@ export default {
         if (!validSnapshot(data)) return json({ error: 'invalid schema' }, 400);
         const payload = JSON.stringify(data);
         if (enc.encode(payload).length > 750000) return json({ error: 'backup exceeds 750 KB' }, 413);
+        // Legacy writers can create a vault or retry identical content only.
+        const rawBase = url.searchParams.get('base') ?? '0';
+        const base = Number(rawBase);
+        if (!/^(0|[1-9]\d*)$/.test(rawBase) || !Number.isSafeInteger(base))
+          return json({ error: 'invalid base' }, 400);
         const exists = await env.DB.prepare('SELECT 1 FROM backups WHERE vault=? LIMIT 1')
           .bind(vault)
           .first();
@@ -130,16 +135,18 @@ export default {
              SELECT ?, COALESCE(last.version,0)+1, ?, incoming.body
              FROM (SELECT ? AS body) AS incoming
              LEFT JOIN (SELECT version,payload FROM backups WHERE vault=? ORDER BY version DESC LIMIT 1) AS last
-             ON true WHERE last.version IS NULL OR last.payload<>incoming.body`,
-          ).bind(vault, new Date().toISOString(), payload, vault),
+             ON true WHERE COALESCE(last.version,0)=? AND (last.version IS NULL OR last.payload<>incoming.body)`,
+          ).bind(vault, new Date().toISOString(), payload, vault, base),
           env.DB.prepare(
             'DELETE FROM backups WHERE vault=? AND version NOT IN (SELECT version FROM backups WHERE vault=? ORDER BY version DESC LIMIT 30)',
           ).bind(vault, vault),
           env.DB.prepare(
-            'SELECT version,created_at FROM backups WHERE vault=? ORDER BY version DESC LIMIT 1',
-          ).bind(vault),
+            'SELECT version,created_at,payload=? AS same FROM backups WHERE vault=? ORDER BY version DESC LIMIT 1',
+          ).bind(payload, vault),
         ]);
-        return json(latest.results[0], insert.meta.changes ? 201 : 200);
+        const head = latest.results[0];
+        if (!head?.same) return json({ error: 'version conflict', version: head?.version ?? 0 }, 409);
+        return json({ version: head.version, created_at: head.created_at }, insert.meta.changes ? 201 : 200);
       }
       return json({ error: 'not found' }, 404);
     } catch {
