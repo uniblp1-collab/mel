@@ -1,51 +1,10 @@
-import { scoreText } from '../lib/benchmarks';
+import { differences } from '../lib/backupDiff';
 import { useState } from 'react';
 import { describe } from '../lib/backupSummary';
 import { digest, buildExportPayload, type ExportPayload } from '../lib/exportImport';
 import { useSyncStore } from '../store/syncStore';
 import { readBackup } from '../lib/sync/cloudBackup';
 
-function differences(local: ExportPayload, cloud: ExportPayload) {
-  const index = (p: ExportPayload) => new Map(p.workouts.filter((w) => !w.deleted).map((w) => [w.id, w]));
-  const a = index(local),
-    b = index(cloud);
-  const only = (x: typeof a, y: typeof b) => [...x.keys()].filter((k) => !y.has(k)).length;
-  const changed = [...a].filter(
-    ([id, w]) => b.has(id) && JSON.stringify(w) !== JSON.stringify(b.get(id)),
-  ).length;
-  const changes: string[] = [];
-  for (const [first, second, source, tag] of [
-    [a, b, local, 'Телефон'],
-    [b, a, cloud, 'Облако'],
-  ] as const) {
-    const names = new Map(source.wods.map((w) => [w.id, w.name]));
-    for (const [id, w] of first) {
-      const other = second.get(id);
-      if (other && JSON.stringify(w) === JSON.stringify(other)) continue;
-      changes.push(
-        tag +
-          ' · ' +
-          w.date +
-          ' · ' +
-          (w.customName || names.get(w.wodId ?? '') || w.format) +
-          ' · ' +
-          scoreText(w),
-      );
-    }
-    const skills = source.settings?.athleteSkills ?? [];
-    const peer = source === local ? cloud : local;
-    for (const s of skills)
-      if (!peer.settings?.athleteSkills?.some((x) => JSON.stringify(x) === JSON.stringify(s)))
-        changes.push(tag + ' · ' + s.name + ' · ' + s.date);
-  }
-  return {
-    changes,
-    here: only(a, b),
-    there: only(b, a),
-    changed,
-    settings: JSON.stringify(local.settings) !== JSON.stringify(cloud.settings),
-  };
-}
 async function inspect(version: number) {
   const key = useSyncStore.getState().key;
   if (!key) throw new Error('Подключите хранилище');
@@ -98,7 +57,9 @@ export function BackupComparison({
           d.there +
           ', отличаются — ' +
           d.changed +
-          '. Журнал и настройки будут заменены. Перед заменой скачается локальный JSON. Фото остаются на устройстве.',
+          '. ' +
+          (d.labels.length ? 'Изменятся разделы — ' + d.labels.join(', ') + '. ' : '') +
+          'Журнал и настройки будут заменены. Перед заменой скачается локальный JSON. Фото остаются на устройстве.',
       )
     )
       return;
@@ -134,17 +95,29 @@ export function BackupComparison({
       {report && (
         <div className="space-y-3 rounded-xl bg-board p-3">
           <p className="font-bold">Сравнение с копией № {version}</p>
-          {report.diff.changes.length > 0 && (
-            <details>
-              <summary className="min-h-11 font-bold text-accent">Различия в блоках и навыках</summary>
-              <ul className="max-h-56 space-y-2 overflow-auto text-xs">
-                {report.diff.changes.map((s, i) => (
-                  <li className="break-words" key={i}>
-                    {s}
-                  </li>
-                ))}
-              </ul>
-            </details>
+          {report.diff.categories.length > 0 && (
+            <div className="space-y-3">
+              <p className="text-xs font-bold text-muted">На телефоне → после восстановления</p>
+              {report.diff.categories.map(({ label, changes }) => (
+                <section key={label} className="space-y-2">
+                  <h3 className="font-bold text-accent">
+                    {label} · {changes.length}
+                  </h3>
+                  <ul className="max-h-56 space-y-3 overflow-auto text-xs">
+                    {changes.map(({ title, fields }, i) => (
+                      <li className="break-words" key={i}>
+                        <p className="text-muted">{title}</p>
+                        {fields.map((field, j) => (
+                          <p key={j} className="py-0.5">
+                            {field}
+                          </p>
+                        ))}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
           )}
           <table className="w-full text-right text-xs tabular">
             <thead>
@@ -156,7 +129,14 @@ export function BackupComparison({
             </thead>
             <tbody>
               {report.here.counts.map(([label, count], i) => (
-                <tr key={label} className={count !== report.there.counts[i][1] ? 'text-accent' : ''}>
+                <tr
+                  key={label}
+                  className={
+                    count !== report.there.counts[i][1] || report.diff.labels.includes(label)
+                      ? 'text-accent'
+                      : ''
+                  }
+                >
                   <td className="py-1 text-left">{label}</td>
                   <td>{count}</td>
                   <td>{report.there.counts[i][1]}</td>
