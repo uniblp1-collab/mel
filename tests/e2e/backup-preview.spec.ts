@@ -1,0 +1,52 @@
+import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { vault, snapshot } from '../fixtures/vault';
+
+test('a skill alone is not an empty profile', async ({ page }) => {
+  const api = vault();
+  await api.attach(page);
+  const press = (name: string) => page.getByRole('button', { name, exact: true }).click();
+  await page.goto('/#/settings');
+  await press('Создать облачное хранилище');
+  await expect(page.getByText('Восстановить', { exact: true })).toBeVisible();
+  await page.goto('/#/athlete');
+  await press('Навыки');
+  await press('+ Добавить навык');
+  await page.getByLabel('Название навыка').fill('Тест');
+  await press('Сохранить навык');
+  await expect(page.getByText('Освоено · 0 из 1')).toBeVisible();
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect.poll(() => api.posts, { timeout: 3000 }).toBe(2);
+});
+test('inspect and download a verified version without replacing the device', async ({ page }) => {
+  const api = vault();
+  await api.attach(page);
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto('/#/settings');
+  const press = (name: string) => page.getByRole('button', { name, exact: true }).click();
+  await press('Состав и размер локальной копии');
+  await expect(page.getByText('Блоки тренировок')).toBeVisible();
+  await press('Скрыть состав');
+  await press('Создать облачное хранилище');
+  await expect(page.getByText('Восстановить', { exact: true })).toBeVisible();
+  const before = await snapshot(page);
+  api.corrupt = true;
+  await press('Состав и размер № 1');
+  await expect(page.getByText(/Некорректная копия/)).toBeVisible();
+  await expect(page.getByText('Скачать JSON № 1')).toHaveCount(0);
+  api.corrupt = false;
+  await press('Состав и размер № 1');
+  const event = page.waitForEvent('download');
+  await press('Скачать JSON № 1');
+  const file = await event;
+  expect(file.suggestedFilename()).toBe('45rep-v1.json');
+  const bytes = await readFile(await file.path());
+  expect(JSON.parse(bytes.toString()).schema).toBe(2);
+  expect(bytes.toString()).not.toContain('accessToken');
+  await expect(page.getByRole('progressbar')).toHaveAttribute('value', String(bytes.length));
+  expect(await snapshot(page)).toEqual(before);
+  expect(api.posts).toBe(1);
+});

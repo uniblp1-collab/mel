@@ -186,6 +186,9 @@ export function emptyJournal(p: ExportPayload) {
       list?.some((item) => !item.deleted),
     ) &&
     !p.settings?.timerHistory?.length &&
+    !p.settings?.athleteSkills?.length &&
+    !p.settings?.checkIns?.length &&
+    !p.settings?.sequences?.length &&
     !p.settings?.sessionTemplates?.length &&
     !p.levelConfig?.baselineCount &&
     !p.wods.some((w) => w.category === 'custom' && !w.deleted)
