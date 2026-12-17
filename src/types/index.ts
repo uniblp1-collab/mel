@@ -205,7 +205,22 @@ export interface StrengthGoal {
  kg:number;
 }
 
+export interface Skill {
+ id:string;
+ name:string;
+ status:'learning'|'mastered';
+ date:string;
+}
+export interface CheckIn {
+ date:string;
+ sleep?:number;
+ fatigue?:number;
+ recovery?:number;
+ note:string;
+}
 export interface Settings {
+ athleteSkills?:Skill[];
+ checkIns?:CheckIn[];
   sequences?:import('../lib/sequence').Plan[];
   plateRack?: {bar:number; pairs:number[]};
   strengthGoals?: StrengthGoal[];

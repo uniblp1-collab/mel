@@ -141,6 +141,10 @@ export function MembershipScreen() {
             </div>
           </div>
 
+          {active.price!=null&&Number.isFinite(active.price)&&active.price>=0&&<div className="mt-3 text-sm text-muted">
+            {stats!.sessionsUsed>0&&<p>За посещение · {(active.price/stats!.sessionsUsed).toLocaleString('ru-RU',{maximumFractionDigits:2})} {active.currency||'RUB'}</p>}
+            {active.type==='limited'&&active.totalSessions>0&&<p>По тарифу · {(active.price/active.totalSessions).toLocaleString('ru-RU',{maximumFractionDigits:2})} {active.currency||'RUB'}</p>}
+          </div>}
           {stats!.needsRenewal && (
             <div className="mt-3 rounded-xl bg-accent/10 p-3">
               <p className="text-[13px] font-semibold text-accent">Пора продлить абонемент</p>

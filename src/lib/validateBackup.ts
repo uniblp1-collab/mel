@@ -95,6 +95,27 @@ export function validateBackup(p: ExportPayload, legacy = false) {
     check(
       s && s.id === 'main' && ['kg', 'lb'].includes(s.units) && ['dark', 'light', 'system'].includes(s.theme),
     );
+    if (s.athleteSkills !== undefined) {
+      rows(s.athleteSkills);
+      for (const skill of s.athleteSkills)
+        check(
+          text(skill.name) &&
+            skill.name.trim() &&
+            date(skill.date) &&
+            ['learning', 'mastered'].includes(skill.status),
+        );
+    }
+    if (s.checkIns !== undefined) {
+      check(Array.isArray(s.checkIns));
+      const dates = new Set<string>();
+      for (const item of s.checkIns) {
+        check(item && date(item.date) && !dates.has(item.date) && text(item.note));
+        dates.add(item.date);
+        if (item.sleep !== undefined) check(positive(item.sleep) && item.sleep <= 24);
+        for (const n of [item.fatigue, item.recovery])
+          if (n !== undefined) check(Number.isInteger(n) && n >= 1 && n <= 5);
+      }
+    }
     if (s.sequences !== undefined) check(Array.isArray(s.sequences) && s.sequences.every(validPlan));
     if (s.plateRack !== undefined) check(validRack(s.plateRack));
     if (s.strengthGoals !== undefined)

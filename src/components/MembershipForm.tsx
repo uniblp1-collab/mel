@@ -20,14 +20,17 @@ export function MembershipForm({ membership, onClose }: { membership?: Membershi
   const [expiryDate, setExpiryDate] = useState(membership?.expiryDate ?? addDaysISO(todayISO(), 30));
   const [price, setPrice] = useState(membership?.price != null ? String(membership.price) : '');
 
+  const cost=price.trim()===''?null:Number(price.replace(',','.'));
+  const invalid=cost!==null&&(!Number.isFinite(cost)||cost<0);
   async function save() {
+    if(invalid)return;
     const m: Membership = {
       id: membership?.id ?? uuid(),
       type,
       totalSessions: type === 'limited' ? Math.max(1, Number(total) || 0) : 0,
       startDate,
       expiryDate,
-      price: price.trim() === '' ? null : Number(price.replace(',', '.')),
+      price: cost,
       currency: membership?.currency ?? 'RUB',
       linkedGymId: membership?.linkedGymId ?? null,
       updatedAt: new Date().toISOString(),
@@ -118,7 +121,8 @@ export function MembershipForm({ membership, onClose }: { membership?: Membershi
           />
         </label>
 
-        <button onClick={save} className="mt-5 w-full rounded-2xl bg-accent py-3.5 text-[15px] font-extrabold text-board">
+        {invalid&&<p role="alert" className="text-sm text-danger">Укажите неотрицательную цену.</p>}
+        <button disabled={invalid} onClick={save} className="mt-5 w-full rounded-2xl bg-accent py-3.5 text-[15px] font-extrabold text-board">
           {editing ? 'Сохранить изменения' : 'Сохранить абонемент'}
         </button>
       </div>

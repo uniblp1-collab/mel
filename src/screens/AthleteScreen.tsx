@@ -1,3 +1,5 @@
+import { ProfilePanels } from '../components/ProfilePanels';
+import { useSettingsStore } from '../store/settingsStore';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useWorkouts, useAttendances } from '../lib/hooks';
 import { athleteYear } from '../lib/athlete';
@@ -17,12 +19,15 @@ export function AthleteScreen() {
     attendance = useAttendances();
   const today = todayISO(),
     current = Number(today.slice(0, 4));
+  const checkIns = useSettingsStore((s) => s.settings.checkIns);
   const requested = Number(params.get('year'));
   const years = [
     ...new Set([
       current,
       ...(Number.isInteger(requested) && requested >= 1000 && requested <= current ? [requested] : []),
-      ...[...workouts, ...attendance].filter((w) => w.date <= today).map((w) => Number(w.date.slice(0, 4))),
+      ...[...workouts, ...attendance, ...(checkIns ?? [])]
+        .filter((w) => w.date <= today)
+        .map((w) => Number(w.date.slice(0, 4))),
     ]),
   ].sort((a, b) => b - a);
   const year = years.includes(requested) ? requested : current;
@@ -54,6 +59,7 @@ export function AthleteScreen() {
           ))}
         </select>
       </div>
+      <ProfilePanels workouts={workouts} attendance={attendance} year={year} />
       <section className={card}>
         <div className="flex items-end justify-between gap-2">
           <div>
